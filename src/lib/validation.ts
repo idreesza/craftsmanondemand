@@ -37,3 +37,43 @@ export const craftsmanApplicationSchema = z.object({
 });
 
 export type CraftsmanApplicationInput = z.infer<typeof craftsmanApplicationSchema>;
+
+// Worker signup (worker-first marketplace)
+export const workerTradeSchema = z
+  .object({
+    slug: z.string().min(1).max(60),
+    yearsExperience: z.coerce.number().int().min(0).max(70),
+    pricingType: z.enum(["HOURLY", "PER_JOB"]),
+    hourlyRate: z.coerce.number().positive().max(1000).optional(),
+    minHours: z.coerce.number().int().min(1).max(24).optional(),
+    flatPrice: z.coerce.number().positive().max(100000).optional(),
+  })
+  .refine(
+    (v) => (v.pricingType === "HOURLY" ? v.hourlyRate !== undefined : v.flatPrice !== undefined),
+    { message: "Add a price" }
+  );
+
+export const workerSignupSchema = z
+  .object({
+    fullName: z.string().trim().min(2).max(120),
+    phone: z
+      .string()
+      .trim()
+      .transform((v) => v.replace(/[^\d+]/g, ""))
+      .pipe(z.string().regex(/^\+?1?\d{10}$/, "Enter a US mobile number")),
+    email: z.string().trim().toLowerCase().email(),
+    locale: z.string().max(10),
+    zipcode: z.string().regex(/^\d{5}$/),
+    radiusMiles: z.coerce.number().int().min(1).max(15),
+    trades: z.array(workerTradeSchema).max(20),
+    customTalent: z.string().trim().max(500).optional().or(z.literal("")),
+    agreeIndependent: z.literal(true),
+    agreeTerms: z.literal(true),
+    source: z.string().max(60).optional(),
+  })
+  .refine((v) => v.trades.length > 0 || (v.customTalent && v.customTalent.length > 2), {
+    message: "Pick at least one skill or describe your own",
+    path: ["trades"],
+  });
+
+export type WorkerSignupInput = z.infer<typeof workerSignupSchema>;

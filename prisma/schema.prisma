@@ -59,3 +59,66 @@ model CraftsmanApplication {
   @@index([status])
   @@index([zipcode])
 }
+
+// ---------------------------------------------------------------------------
+// Worker-first marketplace (launch 2027-01-01): worker signup and profile.
+// Additive only — Lead and CraftsmanApplication are untouched.
+// Verification timestamps stay null until the matching check is built
+// (phone code, email link, Stripe Identity for ID, state license lookup).
+// ---------------------------------------------------------------------------
+
+enum PricingType {
+  HOURLY
+  PER_JOB
+}
+
+enum WorkerTier {
+  FREE
+  STARTER // $3/month
+  PRO // $10/month
+  PREMIUM // $50/month
+}
+
+model Worker {
+  id                     String        @id @default(cuid())
+  fullName               String
+  phone                  String        @unique
+  email                  String        @unique
+  locale                 String        @default("en") // signup language, e.g. "es", "zh-hant", "ar"
+  zipcode                String
+  radiusMiles            Int           @default(15)
+  customTalent           String? // free-text skill not in the catalog
+  tier                   WorkerTier    @default(FREE)
+  freeUntil              DateTime? // launch offer: 6 months free
+  availableToday         Boolean       @default(false)
+  phoneVerifiedAt        DateTime?
+  emailVerifiedAt        DateTime?
+  idVerifiedAt           DateTime? // ID verified stamp
+  agreedIndependentAt    DateTime
+  agreedTermsAt          DateTime
+  source                 String? // e.g. "facebook-ad", "tiktok", "waitlist"
+  createdAt              DateTime      @default(now())
+  updatedAt              DateTime      @updatedAt
+  trades                 WorkerTrade[]
+
+  @@index([zipcode])
+}
+
+model WorkerTrade {
+  id               String      @id @default(cuid())
+  workerId         String
+  worker           Worker      @relation(fields: [workerId], references: [id], onDelete: Cascade)
+  tradeSlug        String // slug from src/lib/trades.ts
+  yearsExperience  Int         @default(0)
+  pricingType      PricingType
+  hourlyRateCents  Int?
+  minHours         Int?
+  flatPriceCents   Int?
+  licenseNumber    String?
+  licenseState     String?
+  licenseVerifiedAt DateTime? // Licensed stamp
+  createdAt        DateTime    @default(now())
+
+  @@unique([workerId, tradeSlug])
+  @@index([tradeSlug])
+}

@@ -1,0 +1,83 @@
+import { NextRequest, NextResponse } from "next/server";
+import { Prisma } from "@prisma/client";
+import { prisma } from "@/lib/prisma";
+import { workerSignupSchema } from "@/lib/validation";
+import { tradeSlugs } from "@/lib/trades";
+import { isJoinLocale } from "@/lib/i18n/join";
+import { notifyNewLead } from "@/lib/email";
+
+// Launch offer: everyone who signs up gets 6 months free.
+const FREE_MONTHS = 6;
+
+function escapeHtml(s: string) {
+  return s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
+}
+
+export async function POST(req: NextRequest) {
+  let body: unknown;
+  try {
+    body = await req.json();
+  } catch {
+    return NextResponse.json({ error: "Invalid request body." }, { status: 400 });
+  }
+
+  const parsed = workerSignupSchema.safeParse(body);
+  if (!parsed.success) {
+    return NextResponse.json({ error: "invalid", issues: parsed.error.flatten() }, { status: 422 });
+  }
+  const data = parsed.data;
+
+  const unknownTrade = data.trades.find((tr) => !tradeSlugs.has(tr.slug));
+  if (unknownTrade) {
+    return NextResponse.json({ error: "invalid", issues: { trades: ["Unknown skill"] } }, { status: 422 });
+  }
+
+  const phone = data.phone.replace(/^\+?1?(\d{10})$/, "+1$1");
+  const now = new Date();
+  const freeUntil = new Date(now);
+  freeUntil.setMonth(freeUntil.getMonth() + FREE_MONTHS);
+
+  try {
+    const worker = await prisma.worker.create({
+      data: {
+        fullName: data.fullName,
+        phone,
+        email: data.email,
+        locale: isJoinLocale(data.locale) ? data.locale : "en",
+        zipcode: data.zipcode,
+        radiusMiles: data.radiusMiles,
+        customTalent: data.customTalent || null,
+        freeUntil,
+        agreedIndependentAt: now,
+        agreedTermsAt: now,
+        source: data.source || null,
+        trades: {
+          create: data.trades.map((tr) => ({
+            tradeSlug: tr.slug,
+            yearsExperience: tr.yearsExperience,
+            pricingType: tr.pricingType,
+            hourlyRateCents: tr.pricingType === "HOURLY" && tr.hourlyRate ? Math.round(tr.hourlyRate * 100) : null,
+            minHours: tr.pricingType === "HOURLY" ? tr.minHours ?? null : null,
+            flatPriceCents: tr.pricingType === "PER_JOB" && tr.flatPrice ? Math.round(tr.flatPrice * 100) : null,
+          })),
+        },
+      },
+    });
+
+    await notifyNewLead(
+      `New worker signup: ${data.fullName} (${data.zipcode})`,
+      `<p><strong>${escapeHtml(data.fullName)}</strong> — ${escapeHtml(data.email)} / ${escapeHtml(phone)}</p>
+       <p><strong>ZIP:</strong> ${data.zipcode} · ${data.radiusMiles} mi · ${escapeHtml(data.locale)}</p>
+       <p><strong>Skills:</strong> ${data.trades.map((tr) => escapeHtml(tr.slug)).join(", ") || "—"}</p>
+       ${data.customTalent ? `<p><strong>Custom talent:</strong> ${escapeHtml(data.customTalent)}</p>` : ""}`
+    );
+
+    return NextResponse.json({ id: worker.id }, { status: 201 });
+  } catch (err) {
+    if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2002") {
+      return NextResponse.json({ error: "exists" }, { status: 409 });
+    }
+    console.error("Failed to save worker signup:", err);
+    return NextResponse.json({ error: "server" }, { status: 500 });
+  }
+}
