@@ -9,7 +9,7 @@ after this.
 
 - **Next.js 16** (App Router, TypeScript, Tailwind v4)
 - **Postgres + Prisma** for lead storage (`Lead`, `CraftsmanApplication`)
-- **Resend** (optional) for email notifications on new leads
+- **Mailjet** for email: team notices plus confirmations to workers and homeowners
 - **Zod** for form validation
 
 ## Local setup
@@ -39,8 +39,8 @@ actually save data.
 4. **Set environment variables in Vercel** (Project Settings → Environment
    Variables):
    - `DATABASE_URL` — from step 1
-   - `RESEND_API_KEY` and `LEAD_NOTIFICATION_EMAIL` — optional, only if you
-     want email alerts on new leads (sign up at [resend.com](https://resend.com))
+   - `MAILJET_API_KEY`, `MAILJET_API_SECRET`, `MAIL_FROM_EMAIL` and `LEAD_NOTIFICATION_EMAIL` —
+     for email through [Mailjet](https://www.mailjet.com) (team notices plus confirmations to workers and homeowners)
 5. **Run the database migration once**, from your local machine, pointed at
    the production database:
    ```bash

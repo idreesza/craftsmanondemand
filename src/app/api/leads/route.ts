@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { leadSchema } from "@/lib/validation";
-import { notifyNewLead } from "@/lib/email";
+import { notifyNewLead, sendRequestReceived, escapeHtml } from "@/lib/email";
 
 export async function POST(req: NextRequest) {
   let body: unknown;
@@ -40,11 +40,12 @@ export async function POST(req: NextRequest) {
 
     await notifyNewLead(
       `New job lead: ${data.title} (${data.zipcode})`,
-      `<p><strong>${data.fullName}</strong> (${data.email}, ${data.phone || "no phone"}) posted a job in ${data.zipcode}.</p>
-       <p><strong>Category:</strong> ${data.category}</p>
-       <p><strong>Title:</strong> ${data.title}</p>
-       <p>${data.description}</p>`
+      `<p><strong>${escapeHtml(data.fullName)}</strong> (${escapeHtml(data.email)}, ${escapeHtml(data.phone || "no phone")}) posted a job in ${data.zipcode}.</p>
+       <p><strong>Category:</strong> ${escapeHtml(data.category)}</p>
+       <p><strong>Title:</strong> ${escapeHtml(data.title)}</p>
+       <p>${escapeHtml(data.description)}</p>`
     );
+    await sendRequestReceived(data.email, data.fullName, data.title);
 
     return NextResponse.json({ id: lead.id }, { status: 201 });
   } catch (err) {

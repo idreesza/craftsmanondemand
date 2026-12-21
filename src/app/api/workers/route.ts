@@ -4,14 +4,10 @@ import { prisma } from "@/lib/prisma";
 import { workerSignupSchema } from "@/lib/validation";
 import { tradeSlugs } from "@/lib/trades";
 import { isJoinLocale } from "@/lib/i18n/join";
-import { notifyNewLead } from "@/lib/email";
+import { notifyNewLead, sendWorkerWelcome, escapeHtml } from "@/lib/email";
 
 // Launch offer: everyone who signs up gets 6 months free.
 const FREE_MONTHS = 6;
-
-function escapeHtml(s: string) {
-  return s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
-}
 
 export async function POST(req: NextRequest) {
   let body: unknown;
@@ -71,6 +67,8 @@ export async function POST(req: NextRequest) {
        <p><strong>Skills:</strong> ${data.trades.map((tr) => escapeHtml(tr.slug)).join(", ") || "—"}</p>
        ${data.customTalent ? `<p><strong>Custom talent:</strong> ${escapeHtml(data.customTalent)}</p>` : ""}`
     );
+
+    await sendWorkerWelcome(data.email, data.fullName);
 
     return NextResponse.json({ id: worker.id }, { status: 201 });
   } catch (err) {
