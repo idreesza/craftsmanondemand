@@ -49,12 +49,17 @@ export function WorkerSignupForm({ locale, dict }: { locale: JoinLocale; dict: J
     return trades.filter((tr) => tr.en.toLowerCase().includes(q) || tr.es.toLowerCase().includes(q));
   }, [query]);
 
-  const selectedTrades = trades.filter((tr) => selected[tr.slug]);
+  // Up to 5 trades, kept in the order the worker picked them: the first is their main trade.
+  const MAX_TRADES = 5;
+  const selectedTrades = Object.keys(selected)
+    .map((slug) => trades.find((tr) => tr.slug === slug))
+    .filter((tr): tr is Trade => Boolean(tr));
 
   function toggle(tr: Trade) {
     setSelected((prev) => {
       const next = { ...prev };
       if (next[tr.slug]) delete next[tr.slug];
+      else if (Object.keys(prev).length >= MAX_TRADES) return prev;
       else next[tr.slug] = emptyPricing();
       return next;
     });

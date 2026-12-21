@@ -64,7 +64,8 @@ export async function POST(req: NextRequest) {
       `New worker signup: ${data.fullName} (${data.zipcode})`,
       `<p><strong>${escapeHtml(data.fullName)}</strong> — ${escapeHtml(data.email)} / ${escapeHtml(phone)}</p>
        <p><strong>ZIP:</strong> ${data.zipcode} · ${data.radiusMiles} mi · ${escapeHtml(data.locale)}</p>
-       <p><strong>Skills:</strong> ${data.trades.map((tr) => escapeHtml(tr.slug)).join(", ") || "—"}</p>
+       <p><strong>Main trade:</strong> ${data.trades[0] ? escapeHtml(data.trades[0].slug) : "—"}</p>
+       <p><strong>Extra trades:</strong> ${data.trades.slice(1).map((tr) => escapeHtml(tr.slug)).join(", ") || "—"}</p>
        ${data.customTalent ? `<p><strong>Custom talent:</strong> ${escapeHtml(data.customTalent)}</p>` : ""}`
     );
 

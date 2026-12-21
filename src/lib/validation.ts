@@ -65,7 +65,7 @@ export const workerSignupSchema = z
     locale: z.string().max(10),
     zipcode: z.string().regex(/^\d{5}$/),
     radiusMiles: z.coerce.number().int().min(1).max(15),
-    trades: z.array(workerTradeSchema).max(20),
+    trades: z.array(workerTradeSchema).max(5), // first one is the main trade
     customTalent: z.string().trim().max(500).optional().or(z.literal("")),
     agreeIndependent: z.literal(true),
     agreeTerms: z.literal(true),
