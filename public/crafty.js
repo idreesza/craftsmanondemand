@@ -1,0 +1,461 @@
+/* Crafty (CraftsmanOnDemand) site script. Plain JS, no build step.
+   Each page sets <body data-page="..."> and gets its own init below.
+
+   BACKEND: the three forms post JSON to the endpoints in CONFIG.
+   They are empty in this preview, so nothing is sent anywhere and the
+   page says so. Before going live, point each one at a real backend
+   (for example a serverless function that saves to the database and
+   sends the confirmation email through Resend). See README.md. */
+{
+const CONFIG = {
+  signupEndpoint: '',   // worker signup  -> POST {name, accountType, trade, otherSkill, zip, phone, email, language}
+  requestEndpoint: '/api/leads'   // set to '/api/leads' once these pages live inside the Next.js app; homeowner job request (also used as the waitlist outside DFW) -> POST {trade, description, zip, when, date, name, phone, email, contact, pro, inServiceArea}
+};
+
+/* ---------- Data ---------- */
+const TRADES = [
+  ['handyman','Handyman'],['plumbing','Plumbing'],['electrical','Electrical'],['carpentry','Carpentry'],
+  ['painting','Painting'],['hvac','HVAC'],['flooring','Flooring'],['tile','Tile Work'],['roofing','Roofing'],
+  ['drywall','Drywall'],['moving','Moving'],['locksmith','Locksmith'],['epoxy','Epoxy Floors'],
+  ['cleaning','Cleaning'],['landscaping','Landscaping'],['other','Other skill']
+];
+const tradeName = id => (TRADES.find(t => t[0] === id) || [,'Other skill'])[1];
+
+/* Sample profiles. Every one is an example, shown as such, until real workers join.
+   No ratings or review counts: nobody has reviews yet. */
+const PROS = [
+  {id:'marcus', name:'Marcus T.', trade:'plumbing', area:'Dallas, TX', extras:['handyman'], photo:true, idv:false, lic:false, kind:'independent', free:true,  langs:['English','Español'],
+   bio:'Reliable local plumber. Clear pricing. Honest work.', photos:['Under-sink repair','Water heater hookup','New faucet install']},
+  {id:'james',  name:'James L.',  trade:'electrical', area:'Dallas, TX', extras:[], photo:true, idv:false, lic:false, kind:'independent', free:false, langs:['English'],
+   bio:'Lighting, outlets and ceiling fans. Clean, careful work.', photos:['Panel tidy-up','Outlet replacement','Light fixture install']},
+  {id:'tony',   name:'Tony R.',   trade:'carpentry', area:'Dallas, TX', extras:['painting','drywall'], photo:true, idv:false, lic:false, kind:'independent', free:true,  langs:['English','Español'],
+   bio:'Carpentry, repairs and renovations.', photos:['Trim and molding','Custom shelving','Door frame repair']},
+  {id:'maria',  name:'Maria G.',  trade:'painting', area:'Fort Worth, TX', extras:['drywall'], photo:true, idv:false, lic:false, kind:'independent', free:true, langs:['Español','English'],
+   bio:'Interior and exterior painting. Neat and on time.', photos:['Living room repaint','Cabinet refresh','Exterior trim']},
+  {id:'ahmed',  name:'Ahmed K.',  trade:'handyman', area:'Arlington, TX', extras:['painting','carpentry'], photo:true, idv:false, lic:false, kind:'independent', free:false, langs:['English','العربية'],
+   bio:'TV mounting, furniture assembly and small home repairs.', photos:['TV wall mount','Shelf install','Furniture assembly']},
+  {id:'luis',   name:'Luis & Sons Moving', trade:'moving', area:'Irving, TX', extras:['cleaning'], photo:true, idv:false, lic:false, kind:'company', free:true, langs:['Español','English'],
+   bio:'Two- and three-person crews for local moves and heavy items.', photos:['Truck loading','Furniture wrap','Apartment move']},
+  {id:'linh',   name:'Linh N.',   trade:'tile', area:'Garland, TX', extras:['flooring'], photo:true, idv:false, lic:false, kind:'independent', free:false, langs:['Tiếng Việt','English'],
+   bio:'Tile, backsplashes and floor repairs.', photos:['Kitchen backsplash','Shower tile','Grout repair']},
+  {id:'dee',    name:'Dee W.',    trade:'locksmith', area:'Plano, TX', extras:[], photo:false, idv:false, lic:false, kind:'independent', free:true, langs:['English'],
+   bio:'Lockouts, rekeys and new locks.', photos:['Deadbolt install','Rekey service','Smart lock setup']}
+];
+const proById = id => PROS.find(p => p.id === id);
+/* Trades that need a state license in Texas: verification asks for a license number for these. */
+const LICENSED = ['electrical','plumbing','hvac','locksmith'];
+/* Search rules:
+   - Profiles without a profile photo are kept but hidden from homeowner search.
+   - Main-trade matches come first, then workers who list the trade as an extra.
+   - Within each group, verified workers ($10 badge) rank higher. */
+const rank = l => l.filter(p => p.photo).sort((a, b) => (b.idv - a.idv));
+const prosFor = (t, list = PROS) => !t || t === 'all' ? rank(list) :
+  [...rank(list.filter(p => p.trade === t)), ...rank(list.filter(p => p.trade !== t && p.extras.includes(t)))];
+
+/* Plain-words job description -> likely trade (simple keyword match, no AI). */
+const KEYWORDS = {
+  plumbing:['leak','leaking','faucet','toilet','drain','pipe','water heater','sink','clog','clogged','shower valve','plumb'],
+  electrical:['outlet','light','lights','wiring','breaker','switch','ceiling fan','electric','electrical','power'],
+  handyman:['tv','mount','shelf','shelves','assemble','assembly','furniture','hang','handyman','small repair','blinds'],
+  painting:['paint','painting','repaint','stain'],
+  carpentry:['wood','deck','trim','cabinet','fence','carpentry','door frame'],
+  hvac:['ac','a/c','air conditioning','air conditioner','heat','heater','furnace','thermostat','hvac','vent'],
+  flooring:['floor','floors','laminate','hardwood','carpet','vinyl plank'],
+  tile:['tile','backsplash','grout'],
+  roofing:['roof','shingle','shingles','gutter','gutters'],
+  drywall:['drywall','sheetrock','hole in the wall','hole in wall','patch'],
+  moving:['move','moving','movers','haul','truck','boxes'],
+  locksmith:['lock','locked out','key','keys','rekey','deadbolt'],
+  epoxy:['epoxy','garage floor','coating'],
+  cleaning:['clean','cleaning','deep clean','maid'],
+  landscaping:['lawn','yard','tree','trees','landscaping','mow','sprinkler']
+};
+function guessTrade(text){
+  const s = ' ' + String(text || '').toLowerCase().replace(/[^a-z0-9/ ]+/g,' ') + ' ';
+  let best = null, score = 0;
+  for (const [t, words] of Object.entries(KEYWORDS)) {
+    const n = words.filter(w => s.includes(' ' + w + ' ')).length;
+    if (n > score) { score = n; best = t; }
+  }
+  return best;
+}
+
+/* Dallas–Fort Worth ZIP prefixes (approximate: 750–753, 760–762). Homeowners open here first. */
+const inDFW = zip => /^(75[0-3]|76[0-2])\d{2}$/.test(zip);
+
+/* ---------- Helpers ---------- */
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const params = new URLSearchParams(location.search);
+const ICON_TOOL = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-.6-.6-2.4z"/></svg>';
+const ICON_ALL = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l1.8 5.6L19.5 9l-5.7 1.5L12 16l-1.8-5.5L4.5 9l5.7-1.4zM19 15l.9 2.4 2.1.6-2.1.7L19 21l-.9-2.3-2.1-.7 2.1-.6z"/></svg>';
+const ICON_CHECK = '<svg aria-hidden="true" viewBox="0 0 20 20"><circle cx="10" cy="10" r="10"/><path d="m5.5 10.2 3 3 6-6.4" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const YES = '<svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m3 8.5 3 3 7-7"/></svg>';
+const NO  = '<svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke-width="2.4" stroke-linecap="round"><path d="m4 4 8 8M12 4l-8 8"/></svg>';
+
+function tradeOptions(selected, withBlank){
+  return (withBlank ? '<option value="">Choose a trade</option>' : '') +
+    TRADES.map(([id, n]) => `<option value="${id}"${id === selected ? ' selected' : ''}>${esc(n)}</option>`).join('');
+}
+
+function cardHTML(p){
+  const photos = p.photos.map((c, i) =>
+    `<figure class="ph ${['','ph-a','ph-b'][i]}" data-photo="${esc(p.id)}-${i+1}"><span>${esc(c)}</span></figure>`).join('');
+  return `<article class="card">
+    <div class="card-photos">${photos}<span class="badge-free">6 months free</span></div>
+    <div class="card-body">
+      <div class="who"><span class="avatar" aria-hidden="true">${esc(p.name.split(' ').map(w => w[0]).join('').slice(0, 2))}</span>
+      <h3>${esc(p.name)} <span class="example">Example profile</span></h3></div>
+      <p class="meta">${esc(tradeName(p.trade))} • ${esc(p.area)}${p.kind === 'company' ? ' • Company' : ''}</p>
+      ${p.extras.length ? `<p class="also">Also: ${p.extras.map(t => esc(tradeName(t))).join(', ')}</p>` : ''}
+      <div class="chips">${p.idv ? `<span class="chip chip-v">${ICON_CHECK}ID verified</span>` : ''}${p.lic ? `<span class="chip chip-v">${ICON_CHECK}Licensed</span>` : ''}<span class="chip">${ICON_CHECK}Phone verified</span><span class="chip">${ICON_CHECK}Email verified</span>${p.free ? '<span class="chip chip-o">Free today</span>' : ''}</div>
+      <p class="new">New: no reviews yet</p>
+      <p class="bio">${esc(p.bio)}</p>
+    </div>
+    <a class="btn btn-green" href="/profile?id=${encodeURIComponent(p.id)}">View Profile <span aria-hidden="true">→</span></a>
+  </article>`;
+}
+
+function renderPills(container, current, onPick){
+  const all = [['all','All Trades'], ...TRADES.filter(t => t[0] !== 'other')];
+  container.innerHTML = all.map(([id, n]) =>
+    `<button type="button" class="pill" data-t="${id}" aria-pressed="${id === current}">${id === 'all' ? ICON_ALL : ICON_TOOL}${esc(n)}</button>`).join('');
+  container.addEventListener('click', e => {
+    const b = e.target.closest('.pill'); if (!b) return;
+    container.querySelectorAll('.pill').forEach(x => x.setAttribute('aria-pressed', x === b));
+    onPick(b.dataset.t);
+  });
+}
+function wireArrows(prev, next, row){
+  if (!prev || !next || !row) return;
+  prev.addEventListener('click', () => row.scrollBy({left: -row.clientWidth * .7, behavior: 'smooth'}));
+  next.addEventListener('click', () => row.scrollBy({left:  row.clientWidth * .7, behavior: 'smooth'}));
+}
+
+/* Validation: marks bad fields, returns first error message or ''. */
+function check(fields){
+  let msg = '';
+  for (const [el, ok, text] of fields) {
+    el.setAttribute('aria-invalid', ok ? 'false' : 'true');
+    if (!ok && !msg) { msg = text; el.focus(); }
+  }
+  return msg;
+}
+const emailOk = v => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v.trim());
+const phoneOk = v => v.replace(/\D/g, '').length >= 10;
+const zipOk = v => /^\d{5}$/.test(v.trim());
+
+async function send(endpoint, data){
+  if (!endpoint) return 'preview';
+  const r = await fetch(endpoint, {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(data)});
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  return 'sent';
+}
+const PREVIEW_NOTE = ' (Preview: this form isn’t connected yet, so nothing was sent.)';
+
+function showOk(el, text){ el.textContent = text; el.hidden = false; el.focus?.(); }
+
+/* ---------- Pages ---------- */
+const pages = {
+
+  home(){
+    // Audience switch in the hero
+    const tabs = document.querySelectorAll('[data-aud]');
+    const show = aud => {
+      tabs.forEach(t => t.setAttribute('aria-pressed', t.dataset.aud === aud));
+      $('heroWorker').hidden = aud !== 'worker';
+      $('heroHome').hidden = aud !== 'home';
+    };
+    tabs.forEach(t => t.addEventListener('click', () => show(t.dataset.aud)));
+    show(location.hash === '#homeowners' ? 'home' : 'worker');
+
+    // I'm free today switch (preview)
+    const sw = $('freeSwitch');
+    sw.addEventListener('click', () => {
+      const on = sw.getAttribute('aria-checked') !== 'true';
+      sw.setAttribute('aria-checked', on);
+      $('freeNote').textContent = on
+        ? 'You show as free today. Homeowners nearby can see you’re available.'
+        : 'You’re off today. Homeowners can still see your profile.';
+    });
+
+    // Trades + example cards
+    const cards = $('cards');
+    const draw = t => {
+      const list = t === 'all' ? PROS.filter(p => p.photo).slice(0, 3) : prosFor(t).slice(0, 6);
+      cards.innerHTML = list.length ? list.map(cardHTML).join('') :
+        `<div class="empty"><p><b>No ${esc(tradeName(t))} example yet.</b> Be one of the first ${esc(tradeName(t).toLowerCase())} pros on Crafty.</p>
+         <a class="btn btn-orange" href="/join">Create Free Profile <span aria-hidden="true">→</span></a></div>`;
+      $('exJoin').href = '/join';
+    };
+    renderPills($('pills'), 'all', draw);
+    wireArrows($('pillPrev'), $('pillNext'), $('pills'));
+    draw('all');
+
+    // Comparison table
+    const rows = [
+      ['Lead fees', [1,'Never'], [0,'You pay per lead'], [1,'None']],
+      ['What you pay', [1,'5% only on jobs you complete in the app'], [0,'For every lead, even ones that never answer'], [1,'Usually free']],
+      ['Talk to homeowners', [1,'Directly'], [1,'Yes, after paying for the lead'], [1,'Yes']],
+      ['Profile with work photos', [1,'Free'], [1,'Yes'], [0,'Usually just an ad']]
+    ];
+    const cell = (c, l) => c ? `<td data-l="${l}"><span class="${c[0] ? 'y' : 'n'}">${c[0] ? YES : NO}${esc(c[1])}</span></td>` : '';
+    $('cmpBody').innerHTML = rows.map(r =>
+      `<tr><th scope="row">${esc(r[0])}</th>${cell(r[1],'Crafty')}${cell(r[2],'Lead-fee sites')}${cell(r[3],'Classified sites')}</tr>`).join('');
+
+    // Homeowner searches -> find page
+    for (const f of document.querySelectorAll('form[data-find]')) {
+      f.addEventListener('submit', e => {
+        e.preventDefault();
+        const q = f.querySelector('[name=q]').value.trim();
+        location.href = '/find' + (q ? '?q=' + encodeURIComponent(q) : '');
+      });
+    }
+  },
+
+  find(){
+    const q = $('fQ'), zip = $('fZip'), trade = $('fTrade'), freeOnly = $('fFree');
+    trade.innerHTML = '<option value="">All trades</option>' + tradeOptions(params.get('trade') || '', false).replace('<option value="other">Other skill</option>','');
+    q.value = params.get('q') || '';
+    let kind = 'both';
+    const kinds = document.querySelectorAll('[data-kind]');
+    kinds.forEach(b => b.addEventListener('click', () => {
+      kind = b.dataset.kind; kinds.forEach(x => x.setAttribute('aria-pressed', x === b)); draw();
+    }));
+    const hint = $('fHint');
+
+    function suggest(){
+      const g = q.value.trim() && guessTrade(q.value);
+      if (g && g !== trade.value) {
+        hint.innerHTML = `This sounds like a <b>${esc(tradeName(g))}</b> job. <button type="button" class="linkbtn" id="useHint">Show ${esc(tradeName(g))} pros</button>`;
+        $('useHint').addEventListener('click', () => { trade.value = g; hint.textContent = ''; draw(); });
+      } else hint.textContent = '';
+    }
+    function draw(){
+      const t = trade.value;
+      const words = q.value.trim().toLowerCase();
+      const g = !t && words ? guessTrade(words) : null;
+      const list = prosFor(t || g).filter(p =>
+        (kind === 'both' || p.kind === kind) &&
+        (!freeOnly.checked || p.free));
+      $('fCount').textContent = list.length ? `${list.length} example ${list.length === 1 ? 'profile' : 'profiles'}` : '';
+      $('results').innerHTML = list.length ? list.map(cardHTML).join('') :
+        `<div class="empty"><p><b>No matching example profiles.</b> Tell us about the job and we’ll match you with pros as they join.</p>
+         <a class="btn btn-orange" href="/request?${new URLSearchParams({trade: t || g || '', d: q.value.trim()})}">Request a Job <span aria-hidden="true">→</span></a></div>`;
+      $('fReq').href = '/request?' + new URLSearchParams({trade: t || g || '', d: q.value.trim(), zip: zip.value.trim()});
+      const z = zip.value.trim();
+      $('fArea').textContent = zipOk(z) && !inDFW(z)
+        ? 'We’re opening in Dallas–Fort Worth first. Request a job anyway and we’ll tell you when pros are available in your area.' : '';
+    }
+    $('findForm').addEventListener('submit', e => { e.preventDefault(); suggest(); draw(); });
+    for (const el of [trade, freeOnly, zip]) el.addEventListener('change', draw);
+    q.addEventListener('input', suggest);
+    suggest(); draw();
+  },
+
+  profile(){
+    const p = proById(params.get('id')) || PROS[0];
+    document.title = `${p.name}, ${tradeName(p.trade)} in ${p.area} | Crafty`;
+    $('pPhotos').innerHTML = p.photos.map((c, i) =>
+      `<figure class="ph ${['','ph-a','ph-b'][i]}" data-photo="${esc(p.id)}-${i+1}"><span>${esc(c)}</span></figure>`).join('');
+    $('pName').textContent = p.name;
+    $('pMeta').textContent = `${tradeName(p.trade)} • ${p.area}${p.kind === 'company' ? ' • Company' : ' • Independent worker'}`;
+    $('pBio').textContent = p.bio;
+    $('pMain').textContent = tradeName(p.trade);
+    $('pIdv').hidden = !p.idv; $('pLic').hidden = !p.lic;
+    $('pAvatar').textContent = p.name.split(' ').map(w => w[0]).join('').slice(0, 2);
+    $('pHidden').hidden = p.photo;
+    $('pExtras').textContent = p.extras.length ? p.extras.map(tradeName).join(', ') : 'None listed';
+    $('pLangs').textContent = p.langs.join(', ');
+    $('pFree').textContent = p.free ? 'Free today' : 'Not marked free today';
+    $('pFree').className = p.free ? 'chip chip-o' : 'chip chip-off';
+    $('pReq').href = '/request?' + new URLSearchParams({pro: p.id, trade: p.trade});
+    $('pMore').href = '/find?trade=' + p.trade;
+    $('pMore').textContent = `See more ${tradeName(p.trade)} pros`;
+  },
+
+  request(){
+    const pro = proById(params.get('pro'));
+    $('rTrade').innerHTML = tradeOptions(params.get('trade') || (pro && pro.trade) || '', true);
+    if (params.get('d')) $('rDesc').value = params.get('d');
+    if (params.get('zip')) $('rZip').value = params.get('zip');
+    if (pro) { $('rPro').hidden = false; $('rProName').textContent = pro.name; }
+
+    $('rDesc').addEventListener('input', () => {
+      const g = guessTrade($('rDesc').value);
+      if (g && !$('rTrade').value) $('rTrade').value = g;
+    });
+    $('rWhen').addEventListener('change', () => { $('rDateWrap').hidden = $('rWhen').value !== 'date'; });
+    $('rDateWrap').hidden = $('rWhen').value !== 'date';
+    const today = new Date(); today.setMinutes(today.getMinutes() - today.getTimezoneOffset());
+    $('rDate').min = today.toISOString().slice(0, 10);
+
+    if ($('rPhotos')) $('rPhotos').addEventListener('change', () => {
+      const files = [...$('rPhotos').files].slice(0, 5);
+      $('rThumbs').innerHTML = '';
+      for (const f of files) {
+        if (!f.type.startsWith('image/')) continue;
+        const img = document.createElement('img');
+        img.alt = 'Your photo: ' + f.name;
+        img.src = URL.createObjectURL(f);
+        $('rThumbs').append(img);
+      }
+    });
+
+    $('rZip').addEventListener('input', () => {
+      const z = $('rZip').value.trim();
+      $('rArea').textContent = zipOk(z) ? (inDFW(z)
+        ? 'Good news: you’re in Dallas–Fort Worth, where we open first.'
+        : 'We’re opening in Dallas–Fort Worth first. Send your request and we’ll tell you when pros are available near you.') : '';
+    });
+    $('rZip').dispatchEvent(new Event('input'));
+
+    $('requestForm').addEventListener('submit', async e => {
+      e.preventDefault();
+      const v = id => $(id).value.trim();
+      const msg = check([
+        [$('rTrade'), !!v('rTrade'), 'Pick the kind of pro you need.'],
+        [$('rDesc'), v('rDesc').length >= 10, 'Tell us a little about the job (at least a sentence).'],
+        [$('rZip'), zipOk(v('rZip')), 'Enter the 5-digit ZIP code where the job is.'],
+        [$('rDate'), v('rWhen') !== 'date' || !!v('rDate'), 'Pick a date for the job.'],
+        [$('rName'), !!v('rName'), 'Enter your name.'],
+        [$('rPhone'), phoneOk(v('rPhone')), 'Enter a phone number with area code.'],
+        [$('rEmail'), emailOk(v('rEmail')), 'Enter a valid email address.']
+      ]);
+      $('rErr').textContent = msg;
+      if (msg) return;
+      const dfw = inDFW(v('rZip'));
+      // Shaped for the Next.js app's /api/leads (leadSchema): saved to the database, then
+      // Resend sends the team notice and a confirmation to the homeowner.
+      const contact = (document.querySelector('[name=contact]:checked') || {}).value || 'text';
+      const when = v('rWhen') === 'date' ? v('rDate') : $('rWhen').selectedOptions[0].textContent;
+      const data = {fullName: v('rName'), email: v('rEmail'), phone: v('rPhone'), zipcode: v('rZip'),
+        category: v('rTrade'), title: (tradeName(v('rTrade')) + ': ' + v('rDesc')).slice(0, 120),
+        description: (v('rDesc') + '\n\nBest way to reach: ' + contact + (pro ? '\nAsked for: ' + pro.name : '')).slice(0, 2000),
+        preferredDate: when.slice(0, 60), source: dfw ? 'request-page' : 'request-page-outside-dfw'};
+      try {
+        const r = await send(CONFIG.requestEndpoint, data);
+        showOk($('rOk'), (dfw
+          ? 'Thanks! Your job request is in. We’ll send it to pros near you, and they’ll contact you directly.'
+          : 'Thanks! We saved your request. We’ll let you know as soon as pros are available in your area.')
+          + (r === 'preview' ? PREVIEW_NOTE : ''));
+        if (r !== 'preview') e.target.reset();
+      } catch { $('rErr').textContent = 'Something went wrong sending your request. Please try again.'; }
+    });
+  },
+
+  join(){
+    /* Up to 5 trades. The first is the main trade (shown first, used for ranking);
+       the rest are extras. Each trade needs 1–2 photos of real jobs. */
+    const MAX_TRADES = 5, rowsEl = $('jRows');
+    let seq = 0;
+    function addRow(preset){
+      if (rowsEl.children.length >= MAX_TRADES) return;
+      const n = seq++;
+      const row = document.createElement('div');
+      row.className = 'trade-row';
+      row.dataset.n = n;
+      row.innerHTML = `
+        <div class="tr-head"><b class="tr-title"></b><button type="button" class="linkbtn tr-remove">Remove</button></div>
+        <label><span class="sr">Trade</span><select id="jTrade${n}" class="tr-trade">${tradeOptions(preset || '', true)}</select></label>
+        <label class="tr-other" hidden>Tell us your skill<input id="jOther${n}" placeholder="e.g. wall murals, tree trimming"></label>
+        <label>Photos of real jobs in this trade (1 or 2)<input id="jPhotos${n}" type="file" accept="image/*" multiple class="tr-photos"></label>
+        <div class="thumbs tr-thumbs"></div>
+        <label class="tr-lic" hidden>Texas license number for this trade<input id="jLic${n}" autocomplete="off"><span class="help">Needed for the verified badge in a licensed trade. We check it against the state's public license lookup.</span></label>`;
+      rowsEl.append(row);
+      const sel = row.querySelector('.tr-trade');
+      sel.addEventListener('change', () => { row.querySelector('.tr-other').hidden = sel.value !== 'other'; syncVerify(); });
+      row.querySelector('.tr-photos').addEventListener('change', e => {
+        const th = row.querySelector('.tr-thumbs'); th.innerHTML = '';
+        for (const f of [...e.target.files].slice(0, 2)) {
+          if (!f.type.startsWith('image/')) continue;
+          const img = document.createElement('img'); img.alt = 'Your job photo: ' + f.name; img.src = URL.createObjectURL(f); th.append(img);
+        }
+      });
+      row.querySelector('.tr-remove').addEventListener('click', () => { row.remove(); relabel(); $('jAdd').focus(); });
+      relabel();
+      return row;
+    }
+    function relabel(){
+      [...rowsEl.children].forEach((r, i) => {
+        r.querySelector('.tr-title').textContent = i === 0 ? 'Main trade' : `Extra trade ${i}`;
+        r.classList.toggle('main', i === 0);
+        r.querySelector('.tr-remove').hidden = i === 0;
+      });
+      $('jAdd').hidden = rowsEl.children.length >= MAX_TRADES;
+      $('jCount').textContent = `${rowsEl.children.length} of ${MAX_TRADES} trades`;
+    }
+    function syncVerify(){
+      const on = $('jVerify').checked;
+      $('jVerifyPanel').hidden = !on;
+      for (const r of rowsEl.children) {
+        const t = r.querySelector('.tr-trade').value;
+        r.querySelector('.tr-lic').hidden = !(on && LICENSED.includes(t));
+      }
+    }
+    $('jVerify').addEventListener('change', syncVerify);
+    $('jPhoto').addEventListener('change', () => {
+      $('jPhotoNote').textContent = $('jPhoto').files.length ? 'Thanks! Homeowners will see your profile in search.' :
+        'You can add it later, but your profile stays hidden from homeowner search until you do.';
+    });
+    $('jAdd').addEventListener('click', () => addRow()?.querySelector('select').focus());
+    addRow(params.get('trade') || '');
+
+    const kinds = document.querySelectorAll('[name=accountType]');
+    const kindLabel = () => {
+      const company = (document.querySelector('[name=accountType]:checked') || {}).value === 'company';
+      $('jNameLbl').textContent = company ? 'Company name' : 'Full name';
+      $('jName').autocomplete = company ? 'organization' : 'name';
+    };
+    kinds.forEach(k => k.addEventListener('change', kindLabel)); kindLabel();
+
+    $('joinForm').addEventListener('submit', async e => {
+      e.preventDefault();
+      const v = id => $(id).value.trim();
+      const rows = [...rowsEl.children];
+      const seen = new Set();
+      const tradeChecks = rows.flatMap((r, i) => {
+        const n = r.dataset.n, t = $('jTrade' + n).value, files = $('jPhotos' + n).files.length;
+        const label = i === 0 ? 'your main trade' : `extra trade ${i}`;
+        const dup = t && t !== 'other' && seen.has(t); if (t) seen.add(t);
+        return [
+          [$('jTrade' + n), !!t && !dup, dup ? `You picked ${tradeName(t)} twice. Choose a different ${label}.` : `Pick ${label}.`],
+          [$('jOther' + n), t !== 'other' || !!v('jOther' + n), `Tell us the skill for ${label}.`],
+          [$('jPhotos' + n), files >= 1 && files <= 2, `Add 1 or 2 photos of real jobs for ${label}.`],
+          [$('jLic' + n), !$('jVerify').checked || !LICENSED.includes(t) || !!v('jLic' + n), `Add your Texas license number for ${tradeName(t)}, or untick “Get verified”.`]
+        ];
+      });
+      const msg = check([
+        [$('jName'), !!v('jName'), 'Enter your name.'],
+        ...tradeChecks,
+        [$('jZip'), zipOk(v('jZip')), 'Enter the 5-digit ZIP code where you work.'],
+        [$('jPhone'), phoneOk(v('jPhone')), 'Enter a mobile number with area code.'],
+        [$('jEmail'), emailOk(v('jEmail')), 'Enter a valid email address.'],
+        [$('jAgree'), $('jAgree').checked, 'Please agree to the Terms and Privacy Policy.']
+      ]);
+      $('jErr').textContent = msg;
+      if (msg) return;
+      // trades[0] is the main trade. Photos need file storage on the server (not in this preview).
+      const trades = rows.map((r, i) => ({trade: $('jTrade' + r.dataset.n).value, otherSkill: v('jOther' + r.dataset.n),
+        main: i === 0, photoCount: $('jPhotos' + r.dataset.n).files.length}));
+      const data = {name: v('jName'), accountType: (document.querySelector('[name=accountType]:checked') || {}).value,
+        trades, zip: v('jZip'), phone: v('jPhone'), email: v('jEmail'), language: v('jLang'),
+        hasProfilePhoto: $('jPhoto').files.length > 0,
+        // Verification: the ID check and the $10/year subscription run through Stripe (Identity + Checkout), re-checked yearly at renewal,
+        // so the site never stores ID images or card details. Only license numbers are sent here.
+        verify: $('jVerify').checked ? {requested: true, licenses: rows.map(r => ({trade: $('jTrade' + r.dataset.n).value, number: v('jLic' + r.dataset.n)})).filter(l => l.number)} : {requested: false}};
+      try {
+        const r = await send(CONFIG.signupEndpoint, data);
+        showOk($('jOk'), 'You’re in! We’ll text you a code to verify your phone, then help you finish your profile. Your first 6 months are free.'
+          + ($('jVerify').checked ? ' Next, we’ll send you a secure link to check your ID and pay the $10/year verification fee.' : '')
+          + (data.hasProfilePhoto ? '' : ' Add a profile photo so homeowners can find you in search.')
+          + (r === 'preview' ? PREVIEW_NOTE : ''));
+        if (r !== 'preview') e.target.reset();
+      } catch { $('jErr').textContent = 'Something went wrong. Please try again.'; }
+    });
+  }
+};
+
+const page = document.body.dataset.page;
+if (pages[page]) pages[page]();
+}
