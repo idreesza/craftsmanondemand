@@ -17,7 +17,7 @@ const TRADES = [
   ['handyman','Handyman'],['plumbing','Plumbing'],['electrical','Electrical'],['carpentry','Carpentry'],
   ['painting','Painting'],['hvac','HVAC'],['flooring','Flooring'],['tile','Tile Work'],['roofing','Roofing'],
   ['drywall','Drywall'],['moving','Moving'],['locksmith','Locksmith'],['epoxy','Epoxy Floors'],
-  ['cleaning','Cleaning'],['landscaping','Landscaping'],['vehicle-wraps','Vehicle Wraps'],['other','Other skill']
+  ['cleaning','Cleaning'],['landscaping','Landscaping'],['vehicle-wraps','Vehicle Wraps'],['mobile-mechanic','Mobile Mechanic'],['auto-glass','Auto Glass'],['other','Other skill']
 ];
 const tradeName = id => (TRADES.find(t => t[0] === id) || [,'Other skill'])[1];
 
@@ -69,7 +69,9 @@ const KEYWORDS = {
   epoxy:['epoxy','garage floor','coating'],
   cleaning:['clean','cleaning','deep clean','maid'],
   landscaping:['lawn','yard','tree','trees','landscaping','mow','sprinkler'],
-  'vehicle-wraps':['wrap','car wrap','vinyl wrap','vehicle wrap','truck wrap','vinyl']
+  'vehicle-wraps':['wrap','car wrap','vinyl wrap','vehicle wrap','truck wrap','vinyl'],
+  'mobile-mechanic':['mechanic','brakes','oil change','car battery','engine','check engine','car won t start','car wont start','alternator'],
+  'auto-glass':['windshield','auto glass','car window','car glass','cracked windshield']
 };
 function guessTrade(text){
   const s = ' ' + String(text || '').toLowerCase().replace(/[^a-z0-9/ ]+/g,' ') + ' ';
