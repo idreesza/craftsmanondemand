@@ -40,7 +40,8 @@
     <p class="hint" id="fHint" aria-live="polite"></p>
     <p class="area" id="fArea" aria-live="polite"></p>
     <div class="filters">
-      <label>Trade<select id="fTrade"><option value="">All trades</option><option value="handyman">Handyman</option><option value="plumbing">Plumbing</option><option value="electrical">Electrical</option><option value="carpentry">Carpentry</option><option value="painting">Painting</option><option value="hvac">HVAC</option><option value="flooring">Flooring</option><option value="tile">Tile Work</option><option value="roofing">Roofing</option><option value="drywall">Drywall</option><option value="moving">Moving</option><option value="locksmith">Locksmith</option><option value="epoxy">Epoxy Floors</option><option value="cleaning">Cleaning</option><option value="landscaping">Landscaping</option><option value="vehicle-wraps">Vehicle Wraps</option><option value="mobile-mechanic">Mobile Mechanic</option><option value="auto-glass">Auto Glass</option></select></label>
+      <label>Category<select id="fCat"><option value="">All categories</option><option value="home">Home &amp; building</option><option value="outdoor">Outdoor &amp; yard</option><option value="cleaning">Cleaning</option><option value="moving">Moving &amp; hauling</option><option value="auto">Auto</option><option value="electronics">Electronics &amp; tech</option><option value="creative">Art &amp; creative</option><option value="events">Events &amp; personal care</option><option value="pets">Pets</option></select></label>
+      <label>Trade<select id="fTrade"><option value="">All trades</option><optgroup label="Home &amp; building"><option value="handyman">Handyman</option><option value="plumbing">Plumbing</option><option value="electrical">Electrical</option><option value="hvac">HVAC</option><option value="carpentry">Carpentry</option><option value="painting">Painting</option><option value="drywall">Drywall</option><option value="flooring">Flooring</option><option value="tile">Tile Work</option><option value="roofing">Roofing</option><option value="deck">Deck &amp; Pergola Building</option><option value="builder">Builder / Remodeler</option><option value="fence">Fence Building</option><option value="concrete">Concrete</option><option value="epoxy">Epoxy Floors</option><option value="garage-door">Garage Door Repair</option><option value="appliance">Appliance Repair</option><option value="locksmith">Locksmith</option><option value="welding">Welding &amp; Metal Work</option></optgroup><optgroup label="Outdoor &amp; yard"><option value="landscaping">Landscaping</option><option value="lawn">Lawn Care</option><option value="tree">Tree Trimming</option><option value="pool">Pool Service</option><option value="gutters">Gutters</option></optgroup><optgroup label="Cleaning"><option value="cleaning">House Cleaning</option><option value="building-cleaning">Office &amp; Building Cleaning</option><option value="pressure-washing">Pressure Washing</option><option value="garage-cleaning">Garage Cleanout &amp; Cleaning</option><option value="window-cleaning">Window Cleaning</option><option value="carpet-cleaning">Carpet &amp; Upholstery Cleaning</option><option value="duct-cleaning">Air Duct Cleaning</option></optgroup><optgroup label="Moving &amp; hauling"><option value="moving">Moving</option><option value="junk">Junk Removal</option><option value="assembly">Furniture Assembly</option><option value="towing">Towing</option></optgroup><optgroup label="Auto"><option value="mobile-mechanic">Mobile Mechanic</option><option value="auto-glass">Auto Glass</option><option value="vehicle-wraps">Vehicle Wraps</option><option value="auto-detailing">Auto Detailing</option><option value="mobile-tire">Mobile Tire Service</option><option value="car-audio">Car Audio</option></optgroup><optgroup label="Electronics &amp; tech"><option value="phone-repair">Phone &amp; Tablet Repair</option><option value="computer-repair">Computer Repair</option><option value="electronics-repair">Electronics Repair</option><option value="tv-mounting">TV Mounting</option><option value="smart-home">Smart Home Setup</option></optgroup><optgroup label="Art &amp; creative"><option value="murals">Murals &amp; Wall Art</option><option value="photography">Photography</option><option value="sign-painting">Sign Painting</option><option value="woodworking">Custom Woodworking</option><option value="upholstery">Upholstery</option><option value="tailoring">Tailoring</option></optgroup><optgroup label="Events &amp; personal care"><option value="dj">DJ</option><option value="bartending">Bartending</option><option value="catering">Personal Chef &amp; Catering</option><option value="barber">Mobile Barber &amp; Hair</option><option value="makeup">Makeup Artist</option></optgroup><optgroup label="Pets"><option value="pet-grooming">Mobile Pet Grooming</option><option value="pet-sitting">Dog Walking &amp; Pet Sitting</option></optgroup></select></label>
       <div class="seg" role="group" aria-label="Who">
         <button type="button" data-kind="both" aria-pressed="true">Both</button>
         <button type="button" data-kind="independent" aria-pressed="false">Independent</button>
@@ -48,7 +49,7 @@
       </div>
       <label class="check"><input type="checkbox" id="fFree"> Free today only</label>
     </div>
-    <div class="results-head"><p id="fCount" aria-live="polite">7 example profiles</p><a id="fReq" class="btn btn-green btn-sm" href="/request">Request a Job <span aria-hidden="true">→</span></a></div>
+    <div class="results-head"><p id="fCount" aria-live="polite">10 example profiles</p><a id="fReq" class="btn btn-green btn-sm" href="/request">Request a Job <span aria-hidden="true">→</span></a></div>
     <div class="cards" id="results"><article class="card">
     <div class="card-photos"><figure class="ph " data-photo="marcus-1"><span>Under-sink repair</span></figure><figure class="ph ph-a" data-photo="marcus-2"><span>Water heater hookup</span></figure><figure class="ph ph-b" data-photo="marcus-3"><span>New faucet install</span></figure><span class="badge-free">6 months free</span></div>
     <div class="card-body">
@@ -115,7 +116,7 @@
       <div class="who"><span class="avatar" aria-hidden="true">L&amp;</span>
       <h3>Luis &amp; Sons Moving <span class="example">Example profile</span></h3></div>
       <p class="meta">Moving • Irving, TX • Company</p>
-      <p class="also">Also: Cleaning</p>
+      <p class="also">Also: House Cleaning</p>
       <div class="chips"><span class="chip"><svg aria-hidden="true" viewBox="0 0 20 20"><circle cx="10" cy="10" r="10"></circle><path d="m5.5 10.2 3 3 6-6.4" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"></path></svg>Phone verified</span><span class="chip"><svg aria-hidden="true" viewBox="0 0 20 20"><circle cx="10" cy="10" r="10"></circle><path d="m5.5 10.2 3 3 6-6.4" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"></path></svg>Email verified</span><span class="chip chip-o">Free today</span></div>
       <p class="new">New: no reviews yet</p>
       <p class="bio">Two- and three-person crews for local moves and heavy items.</p>
@@ -133,6 +134,42 @@
       <p class="bio">Tile, backsplashes and floor repairs.</p>
     </div>
     <a class="btn btn-green" href="/profile?id=linh">View Profile <span aria-hidden="true">→</span></a>
+  </article><article class="card">
+    <div class="card-photos"><figure class="ph " data-photo="rafael-1"><span>Brake job</span></figure><figure class="ph ph-a" data-photo="rafael-2"><span>Battery swap</span></figure><figure class="ph ph-b" data-photo="rafael-3"><span>Engine diagnostics</span></figure><span class="badge-free">6 months free</span></div>
+    <div class="card-body">
+      <div class="who"><span class="avatar" aria-hidden="true">RM</span>
+      <h3>Rafael M. <span class="example">Example profile</span></h3></div>
+      <p class="meta">Mobile Mechanic • Garland, TX</p>
+      <p class="also">Also: Auto Glass</p>
+      <div class="chips"><span class="chip"><svg aria-hidden="true" viewBox="0 0 20 20"><circle cx="10" cy="10" r="10"></circle><path d="m5.5 10.2 3 3 6-6.4" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"></path></svg>Phone verified</span><span class="chip"><svg aria-hidden="true" viewBox="0 0 20 20"><circle cx="10" cy="10" r="10"></circle><path d="m5.5 10.2 3 3 6-6.4" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"></path></svg>Email verified</span><span class="chip chip-o">Free today</span></div>
+      <p class="new">New: no reviews yet</p>
+      <p class="bio">Brakes, batteries and diagnostics at your driveway.</p>
+    </div>
+    <a class="btn btn-green" href="/profile?id=rafael">View Profile <span aria-hidden="true">→</span></a>
+  </article><article class="card">
+    <div class="card-photos"><figure class="ph " data-photo="kevin-1"><span>iPhone screen</span></figure><figure class="ph ph-a" data-photo="kevin-2"><span>Tablet battery</span></figure><figure class="ph ph-b" data-photo="kevin-3"><span>Laptop keyboard</span></figure><span class="badge-free">6 months free</span></div>
+    <div class="card-body">
+      <div class="who"><span class="avatar" aria-hidden="true">KT</span>
+      <h3>Kevin T. <span class="example">Example profile</span></h3></div>
+      <p class="meta">Phone &amp; Tablet Repair • Richardson, TX</p>
+      <p class="also">Also: Computer Repair, Electronics Repair</p>
+      <div class="chips"><span class="chip"><svg aria-hidden="true" viewBox="0 0 20 20"><circle cx="10" cy="10" r="10"></circle><path d="m5.5 10.2 3 3 6-6.4" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"></path></svg>Phone verified</span><span class="chip"><svg aria-hidden="true" viewBox="0 0 20 20"><circle cx="10" cy="10" r="10"></circle><path d="m5.5 10.2 3 3 6-6.4" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"></path></svg>Email verified</span></div>
+      <p class="new">New: no reviews yet</p>
+      <p class="bio">Cracked screens, batteries and charging ports, done at your door.</p>
+    </div>
+    <a class="btn btn-green" href="/profile?id=kevin">View Profile <span aria-hidden="true">→</span></a>
+  </article><article class="card">
+    <div class="card-photos"><figure class="ph " data-photo="sparkle-1"><span>Office floor</span></figure><figure class="ph ph-a" data-photo="sparkle-2"><span>Pressure-washed driveway</span></figure><figure class="ph ph-b" data-photo="sparkle-3"><span>Garage cleanout</span></figure><span class="badge-free">6 months free</span></div>
+    <div class="card-body">
+      <div class="who"><span class="avatar" aria-hidden="true">BS</span>
+      <h3>Bright Space Cleaning <span class="example">Example profile</span></h3></div>
+      <p class="meta">Office &amp; Building Cleaning • Dallas, TX • Company</p>
+      <p class="also">Also: Pressure Washing, Garage Cleanout &amp; Cleaning</p>
+      <div class="chips"><span class="chip"><svg aria-hidden="true" viewBox="0 0 20 20"><circle cx="10" cy="10" r="10"></circle><path d="m5.5 10.2 3 3 6-6.4" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"></path></svg>Phone verified</span><span class="chip"><svg aria-hidden="true" viewBox="0 0 20 20"><circle cx="10" cy="10" r="10"></circle><path d="m5.5 10.2 3 3 6-6.4" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"></path></svg>Email verified</span><span class="chip chip-o">Free today</span></div>
+      <p class="new">New: no reviews yet</p>
+      <p class="bio">Offices, garages and driveways, from weekly cleaning to one-time jobs.</p>
+    </div>
+    <a class="btn btn-green" href="/profile?id=sparkle">View Profile <span aria-hidden="true">→</span></a>
   </article></div>
   </section>
 </main>

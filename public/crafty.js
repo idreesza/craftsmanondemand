@@ -13,12 +13,33 @@ const CONFIG = {
 };
 
 /* ---------- Data ---------- */
-const TRADES = [
-  ['handyman','Handyman'],['plumbing','Plumbing'],['electrical','Electrical'],['carpentry','Carpentry'],
-  ['painting','Painting'],['hvac','HVAC'],['flooring','Flooring'],['tile','Tile Work'],['roofing','Roofing'],
-  ['drywall','Drywall'],['moving','Moving'],['locksmith','Locksmith'],['epoxy','Epoxy Floors'],
-  ['cleaning','Cleaning'],['landscaping','Landscaping'],['vehicle-wraps','Vehicle Wraps'],['mobile-mechanic','Mobile Mechanic'],['auto-glass','Auto Glass'],['other','Other skill']
+/* Trades grouped into categories (filters on the homepage and Find a pro). */
+const CATEGORIES = [
+  ['home','Home & building'],['outdoor','Outdoor & yard'],['cleaning','Cleaning'],['moving','Moving & hauling'],
+  ['auto','Auto'],['electronics','Electronics & tech'],['creative','Art & creative'],['events','Events & personal care'],['pets','Pets']
 ];
+const TRADES = [
+  ['handyman','Handyman','home'],['plumbing','Plumbing','home'],['electrical','Electrical','home'],['hvac','HVAC','home'],
+  ['carpentry','Carpentry','home'],['painting','Painting','home'],['drywall','Drywall','home'],['flooring','Flooring','home'],
+  ['tile','Tile Work','home'],['roofing','Roofing','home'],['deck','Deck & Pergola Building','home'],['builder','Builder / Remodeler','home'],
+  ['fence','Fence Building','home'],['concrete','Concrete','home'],['epoxy','Epoxy Floors','home'],['garage-door','Garage Door Repair','home'],
+  ['appliance','Appliance Repair','home'],['locksmith','Locksmith','home'],['welding','Welding & Metal Work','home'],
+  ['landscaping','Landscaping','outdoor'],['lawn','Lawn Care','outdoor'],['tree','Tree Trimming','outdoor'],['pool','Pool Service','outdoor'],['gutters','Gutters','outdoor'],
+  ['cleaning','House Cleaning','cleaning'],['building-cleaning','Office & Building Cleaning','cleaning'],['pressure-washing','Pressure Washing','cleaning'],
+  ['garage-cleaning','Garage Cleanout & Cleaning','cleaning'],['window-cleaning','Window Cleaning','cleaning'],['carpet-cleaning','Carpet & Upholstery Cleaning','cleaning'],['duct-cleaning','Air Duct Cleaning','cleaning'],
+  ['moving','Moving','moving'],['junk','Junk Removal','moving'],['assembly','Furniture Assembly','moving'],['towing','Towing','moving'],
+  ['mobile-mechanic','Mobile Mechanic','auto'],['auto-glass','Auto Glass','auto'],['vehicle-wraps','Vehicle Wraps','auto'],
+  ['auto-detailing','Auto Detailing','auto'],['mobile-tire','Mobile Tire Service','auto'],['car-audio','Car Audio','auto'],
+  ['phone-repair','Phone & Tablet Repair','electronics'],['computer-repair','Computer Repair','electronics'],['electronics-repair','Electronics Repair','electronics'],
+  ['tv-mounting','TV Mounting','electronics'],['smart-home','Smart Home Setup','electronics'],
+  ['murals','Murals & Wall Art','creative'],['photography','Photography','creative'],['sign-painting','Sign Painting','creative'],
+  ['woodworking','Custom Woodworking','creative'],['upholstery','Upholstery','creative'],['tailoring','Tailoring','creative'],
+  ['dj','DJ','events'],['bartending','Bartending','events'],['catering','Personal Chef & Catering','events'],['barber','Mobile Barber & Hair','events'],['makeup','Makeup Artist','events'],
+  ['pet-grooming','Mobile Pet Grooming','pets'],['pet-sitting','Dog Walking & Pet Sitting','pets'],
+  ['other','Other skill','other']
+];
+const catOf = id => (TRADES.find(t => t[0] === id) || [,,'other'])[2];
+const catName = id => (CATEGORIES.find(c => c[0] === id) || [,'Other'])[1];
 const tradeName = id => (TRADES.find(t => t[0] === id) || [,'Other skill'])[1];
 
 /* Sample profiles. Every one is an example, shown as such, until real workers join.
@@ -39,7 +60,13 @@ const PROS = [
   {id:'linh',   name:'Linh N.',   trade:'tile', area:'Garland, TX', extras:['flooring'], photo:true, idv:false, lic:false, kind:'independent', free:false, langs:['Tiếng Việt','English'],
    bio:'Tile, backsplashes and floor repairs.', photos:['Kitchen backsplash','Shower tile','Grout repair']},
   {id:'dee',    name:'Dee W.',    trade:'locksmith', area:'Plano, TX', extras:[], photo:false, idv:false, lic:false, kind:'independent', free:true, langs:['English'],
-   bio:'Lockouts, rekeys and new locks.', photos:['Deadbolt install','Rekey service','Smart lock setup']}
+   bio:'Lockouts, rekeys and new locks.', photos:['Deadbolt install','Rekey service','Smart lock setup']},
+  {id:'rafael', name:'Rafael M.', trade:'mobile-mechanic', area:'Garland, TX', extras:['auto-glass'], photo:true, idv:false, lic:false, kind:'independent', free:true, langs:['Español','English'],
+   bio:'Brakes, batteries and diagnostics at your driveway.', photos:['Brake job','Battery swap','Engine diagnostics']},
+  {id:'kevin', name:'Kevin T.', trade:'phone-repair', area:'Richardson, TX', extras:['computer-repair','electronics-repair'], photo:true, idv:false, lic:false, kind:'independent', free:false, langs:['Tiếng Việt','English'],
+   bio:'Cracked screens, batteries and charging ports, done at your door.', photos:['iPhone screen','Tablet battery','Laptop keyboard']},
+  {id:'sparkle', name:'Bright Space Cleaning', trade:'building-cleaning', area:'Dallas, TX', extras:['pressure-washing','garage-cleaning'], photo:true, idv:false, lic:false, kind:'company', free:true, langs:['English','Español'],
+   bio:'Offices, garages and driveways, from weekly cleaning to one-time jobs.', photos:['Office floor','Pressure-washed driveway','Garage cleanout']},
 ];
 const proById = id => PROS.find(p => p.id === id);
 /* Trades that need a state license in Texas: verification asks for a license number for these. */
@@ -56,22 +83,63 @@ const prosFor = (t, list = PROS) => !t || t === 'all' ? rank(list) :
 const KEYWORDS = {
   plumbing:['leak','leaking','faucet','toilet','drain','pipe','water heater','sink','clog','clogged','shower valve','plumb'],
   electrical:['outlet','light','lights','wiring','breaker','switch','ceiling fan','electric','electrical','power'],
-  handyman:['tv','mount','shelf','shelves','assemble','assembly','furniture','hang','handyman','small repair','blinds'],
+  handyman:['shelf','shelves','hang','handyman','small repair','blinds','odd jobs'],
   painting:['paint','painting','repaint','stain'],
-  carpentry:['wood','deck','trim','cabinet','fence','carpentry','door frame'],
-  hvac:['ac','a/c','air conditioning','air conditioner','heat','heater','furnace','thermostat','hvac','vent'],
-  flooring:['floor','floors','laminate','hardwood','carpet','vinyl plank'],
+  carpentry:['wood','trim','cabinet','carpentry','door frame'],
+  hvac:['ac','a/c','air conditioning','air conditioner','heat','heater','furnace','thermostat','hvac'],
+  flooring:['floor','floors','laminate','hardwood','vinyl plank'],
   tile:['tile','backsplash','grout'],
-  roofing:['roof','shingle','shingles','gutter','gutters'],
+  roofing:['roof','shingle','shingles','roof leak'],
   drywall:['drywall','sheetrock','hole in the wall','hole in wall','patch'],
-  moving:['move','moving','movers','haul','truck','boxes'],
-  locksmith:['lock','locked out','key','keys','rekey','deadbolt'],
+  deck:['deck','pergola','patio cover'],
+  builder:['remodel','renovation','addition','build','builder','contractor','kitchen remodel','bathroom remodel'],
+  fence:['fence','fencing','gate'],
+  concrete:['concrete','concrete driveway','slab','sidewalk'],
   epoxy:['epoxy','garage floor','coating'],
-  cleaning:['clean','cleaning','deep clean','maid'],
-  landscaping:['lawn','yard','tree','trees','landscaping','mow','sprinkler'],
-  'vehicle-wraps':['wrap','car wrap','vinyl wrap','vehicle wrap','truck wrap','vinyl'],
+  'garage-door':['garage door','garage opener','door opener','garage spring'],
+  appliance:['washer','dryer','fridge','refrigerator','dishwasher','oven','stove','appliance'],
+  locksmith:['lock','locked out','key','keys','rekey','deadbolt'],
+  welding:['weld','welding','welder','metal gate','railing'],
+  landscaping:['yard','landscaping','sprinkler','mulch','plants'],
+  lawn:['lawn','mow','mowing','grass','edging'],
+  tree:['tree','trees','stump','branch','limb'],
+  pool:['pool','hot tub','spa'],
+  gutters:['gutter','gutters','downspout'],
+  cleaning:['clean','cleaning','deep clean','maid','house cleaning'],
+  'building-cleaning':['office cleaning','commercial cleaning','building cleaning','janitorial','office'],
+  'pressure-washing':['pressure wash','pressure washing','power wash','power washing','pressure washer'],
+  'garage-cleaning':['garage cleanout','clean garage','clean my garage','garage cleaning','clean out garage'],
+  'window-cleaning':['window cleaning','clean windows','wash windows'],
+  'carpet-cleaning':['carpet','carpet cleaning','upholstery','couch cleaning','stain on carpet'],
+  'duct-cleaning':['air duct','duct cleaning','vents'],
+  moving:['move','moving','movers','truck','boxes'],
+  junk:['junk','haul away','haul','dump run','trash removal'],
+  assembly:['assemble','assembly','ikea','furniture assembly'],
+  towing:['tow','towing','tow truck'],
   'mobile-mechanic':['mechanic','brakes','oil change','car battery','engine','check engine','car won t start','car wont start','alternator'],
-  'auto-glass':['windshield','auto glass','car window','car glass','cracked windshield']
+  'auto-glass':['windshield','auto glass','car window','car glass','cracked windshield'],
+  'vehicle-wraps':['wrap','car wrap','vinyl wrap','vehicle wrap','truck wrap','vinyl'],
+  'auto-detailing':['detail','detailing','car wash','interior detail'],
+  'mobile-tire':['flat tire','tire','tires','spare tire'],
+  'car-audio':['car stereo','car audio','car speakers','subwoofer'],
+  'phone-repair':['phone','iphone','android','cracked screen','tablet','ipad','phone screen'],
+  'computer-repair':['laptop','computer','pc','mac','virus'],
+  'electronics-repair':['console','ps5','xbox','playstation','nintendo','tv repair','speaker repair'],
+  'tv-mounting':['tv','mount','mount tv','tv mount','mount a tv'],
+  'smart-home':['smart home','ring doorbell','doorbell camera','security camera','smart thermostat','wifi'],
+  murals:['mural','wall art','graffiti'],
+  photography:['photographer','photos','photo shoot','headshots'],
+  'sign-painting':['sign','signage','lettering'],
+  woodworking:['custom furniture','woodworking','table build'],
+  upholstery:['reupholster','upholstery repair'],
+  tailoring:['alterations','hem','tailor','sew'],
+  dj:['dj','music for party'],
+  bartending:['bartender','bartending'],
+  catering:['chef','catering','cook for'],
+  barber:['haircut','barber','hairstylist'],
+  makeup:['makeup'],
+  'pet-grooming':['groom','grooming','dog bath'],
+  'pet-sitting':['dog walk','dog walker','pet sitter','pet sitting']
 };
 function guessTrade(text){
   const s = ' ' + String(text || '').toLowerCase().replace(/[^a-z0-9/ ]+/g,' ') + ' ';
@@ -96,9 +164,11 @@ const ICON_CHECK = '<svg aria-hidden="true" viewBox="0 0 20 20"><circle cx="10" 
 const YES = '<svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m3 8.5 3 3 7-7"/></svg>';
 const NO  = '<svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke-width="2.4" stroke-linecap="round"><path d="m4 4 8 8M12 4l-8 8"/></svg>';
 
-function tradeOptions(selected, withBlank){
-  return (withBlank ? '<option value="">Choose a trade</option>' : '') +
-    TRADES.map(([id, n]) => `<option value="${id}"${id === selected ? ' selected' : ''}>${esc(n)}</option>`).join('');
+function tradeOptions(selected, withBlank, onlyCat){
+  const opt = ([id, n]) => `<option value="${id}"${id === selected ? ' selected' : ''}>${esc(n)}</option>`;
+  const groups = CATEGORIES.filter(([c]) => !onlyCat || c === onlyCat).map(([c, cn]) =>
+    `<optgroup label="${esc(cn)}">${TRADES.filter(t => t[2] === c).map(opt).join('')}</optgroup>`).join('');
+  return (withBlank ? '<option value="">Choose a trade</option>' : '') + groups + (onlyCat ? '' : opt(TRADES.find(t => t[0] === 'other')));
 }
 
 function cardHTML(p){
@@ -120,7 +190,7 @@ function cardHTML(p){
 }
 
 function renderPills(container, current, onPick){
-  const all = [['all','All Trades'], ...TRADES.filter(t => t[0] !== 'other')];
+  const all = [['all','All'], ...CATEGORIES];
   container.innerHTML = all.map(([id, n]) =>
     `<button type="button" class="pill" data-t="${id}" aria-pressed="${id === current}">${id === 'all' ? ICON_ALL : ICON_TOOL}${esc(n)}</button>`).join('');
   container.addEventListener('click', e => {
@@ -129,6 +199,8 @@ function renderPills(container, current, onPick){
     onPick(b.dataset.t);
   });
 }
+/* Pros in a category: main trade in that category first, then extras. */
+const prosInCat = c => [...rank(PROS.filter(p => catOf(p.trade) === c)), ...rank(PROS.filter(p => catOf(p.trade) !== c && p.extras.some(e => catOf(e) === c)))];
 function wireArrows(prev, next, row){
   if (!prev || !next || !row) return;
   prev.addEventListener('click', () => row.scrollBy({left: -row.clientWidth * .7, behavior: 'smooth'}));
@@ -184,12 +256,12 @@ const pages = {
 
     // Trades + example cards
     const cards = $('cards');
-    const draw = t => {
-      const list = t === 'all' ? PROS.filter(p => p.photo).slice(0, 3) : prosFor(t).slice(0, 6);
+    const draw = c => {
+      const list = c === 'all' ? PROS.filter(p => p.photo).slice(0, 3) : prosInCat(c).slice(0, 6);
       cards.innerHTML = list.length ? list.map(cardHTML).join('') :
-        `<div class="empty"><p><b>No ${esc(tradeName(t))} example yet.</b> Be one of the first ${esc(tradeName(t).toLowerCase())} pros on Crafty.</p>
+        `<div class="empty"><p><b>No ${esc(catName(c).toLowerCase())} example yet.</b> Be one of the first ${esc(catName(c).toLowerCase())} pros on Crafty.</p>
          <a class="btn btn-orange" href="/join">Create Free Profile <span aria-hidden="true">→</span></a></div>`;
-      $('exJoin').href = '/join';
+      $('exFind').href = '/find' + (c === 'all' ? '' : '?cat=' + c);
     };
     renderPills($('pills'), 'all', draw);
     wireArrows($('pillPrev'), $('pillNext'), $('pills'));
@@ -218,7 +290,16 @@ const pages = {
 
   find(){
     const q = $('fQ'), zip = $('fZip'), trade = $('fTrade'), freeOnly = $('fFree');
-    trade.innerHTML = '<option value="">All trades</option>' + tradeOptions(params.get('trade') || '', false).replace('<option value="other">Other skill</option>','');
+    const cat = $('fCat');
+    cat.innerHTML = '<option value="">All categories</option>' + CATEGORIES.map(([c, n]) => `<option value="${c}">${esc(n)}</option>`).join('');
+    const startTrade = params.get('trade') || '';
+    cat.value = params.get('cat') || (startTrade ? catOf(startTrade) : '');
+    const fillTrades = () => {
+      const keep = trade.value || startTrade;
+      trade.innerHTML = '<option value="">All trades</option>' + tradeOptions(keep, false, cat.value || null).replace(/<option value="other"[^>]*>Other skill<\/option>/, '');
+    };
+    fillTrades();
+    cat.addEventListener('change', () => { trade.value = ''; fillTrades(); draw(); });
     q.value = params.get('q') || '';
     let kind = 'both';
     const kinds = document.querySelectorAll('[data-kind]');
@@ -231,14 +312,15 @@ const pages = {
       const g = q.value.trim() && guessTrade(q.value);
       if (g && g !== trade.value) {
         hint.innerHTML = `This sounds like a <b>${esc(tradeName(g))}</b> job. <button type="button" class="linkbtn" id="useHint">Show ${esc(tradeName(g))} pros</button>`;
-        $('useHint').addEventListener('click', () => { trade.value = g; hint.textContent = ''; draw(); });
+        $('useHint').addEventListener('click', () => { cat.value = catOf(g); fillTrades(); trade.value = g; hint.textContent = ''; draw(); });
       } else hint.textContent = '';
     }
     function draw(){
       const t = trade.value;
       const words = q.value.trim().toLowerCase();
       const g = !t && words ? guessTrade(words) : null;
-      const list = prosFor(t || g).filter(p =>
+      const base = (t || g) ? prosFor(t || g) : cat.value ? prosInCat(cat.value) : prosFor('');
+      const list = base.filter(p =>
         (kind === 'both' || p.kind === kind) &&
         (!freeOnly.checked || p.free));
       $('fCount').textContent = list.length ? `${list.length} example ${list.length === 1 ? 'profile' : 'profiles'}` : '';

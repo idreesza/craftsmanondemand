@@ -108,9 +108,11 @@ export const trades: Trade[] = [
   t("lawn-care", "outdoor", "Lawn care", "Cuidado de césped"),
   t("hardscaper", "outdoor", "Hardscaper", "Hardscape (adoquines y muros)"),
   t("tree-trimmer", "outdoor", "Tree trimmer / arborist", "Podador de árboles / arborista"),
-  t("pressure-washer", "outdoor", "Pressure washer", "Lavado a presión"),
+  t("pressure-washer", "cleaning", "Pressure washer", "Lavado a presión"),
+  t("office-cleaner", "cleaning", "Office & building cleaner", "Limpieza de oficinas y edificios"),
+  t("garage-cleanout", "cleaning", "Garage cleanout & cleaning", "Limpieza y vaciado de garajes"),
   t("pool-tech", "outdoor", "Pool cleaner / tech", "Limpieza y técnico de piscinas"),
-  t("window-cleaner", "outdoor", "Window cleaner", "Limpiador de ventanas"),
+  t("window-cleaner", "cleaning", "Window cleaner", "Limpiador de ventanas"),
   t("holiday-lights", "outdoor", "Holiday light installer", "Instalador de luces navideñas"),
 
   // Moving & hauling
@@ -134,7 +136,9 @@ export const trades: Trade[] = [
   t("smart-home", "tech", "Smart home installer", "Instalador de casa inteligente"),
   t("home-theater", "tech", "Home theater / AV installer", "Instalador de cine en casa / audio y video"),
   t("network-cabling", "tech", "Network / low-voltage cabler", "Cableado de red / bajo voltaje"),
-  t("computer-repair", "tech", "Computer & phone repair", "Reparación de computadoras y teléfonos"),
+  t("computer-repair", "tech", "Computer repair", "Reparación de computadoras"),
+  t("phone-repair", "tech", "Phone & tablet repair", "Reparación de teléfonos y tabletas"),
+  t("electronics-repair", "tech", "Electronics repair (TVs, consoles, audio)", "Reparación de electrónicos"),
 
   // Art & creative
   t("muralist", "art", "Muralist", "Muralista"),
