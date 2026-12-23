@@ -60,6 +60,8 @@ export interface JoinDict {
   errorRequired: string;
   pickTrade: string;
   groups: Record<TradeGroupId, string>;
+  /** One plain line per group saying what kinds of jobs belong there. Optional per language. */
+  groupHints?: Partial<Record<TradeGroupId, string>>;
 }
 
 const en: JoinDict = {
@@ -118,6 +120,20 @@ const en: JoinDict = {
     personal: "Personal care",
     pets: "Pets",
   },
+  groupHints: {
+    home: "Repairs and building around the house: handyman, carpentry, painting, floors, roofs, decks, fences.",
+    metal: "Welding, iron gates and railings, custom metal work.",
+    licensed: "Work that needs a state license in Texas, like plumbing, electrical and HVAC.",
+    outdoor: "Lawns, landscaping, trees, pools and gutters.",
+    moving: "Moving, junk hauling, furniture assembly and towing.",
+    cleaning: "Homes, offices and buildings, plus pressure washing, garages, windows and carpets.",
+    tech: "Phone, computer and electronics repair, TV mounting and smart home setup.",
+    art: "Murals, signs, photography, woodworking and other creative work.",
+    auto: "Mobile mechanics, auto glass, vehicle wraps, detailing and tires.",
+    events: "DJs, bartenders, catering and event help.",
+    personal: "Mobile barbers, hair, makeup and other personal care.",
+    pets: "Grooming, dog walking and pet sitting.",
+  },
 };
 
 const es: JoinDict = {
@@ -175,6 +191,20 @@ const es: JoinDict = {
     events: "Eventos",
     personal: "Cuidado personal",
     pets: "Mascotas",
+  },
+  groupHints: {
+    home: "Reparaciones y construcción en casa: mantenimiento, carpintería, pintura, pisos, techos, terrazas y cercas.",
+    metal: "Soldadura, rejas y barandales, trabajos de metal a la medida.",
+    licensed: "Trabajos que requieren licencia estatal en Texas, como plomería, electricidad y aire acondicionado.",
+    outdoor: "Césped, jardinería, árboles, piscinas y canaletas.",
+    moving: "Mudanzas, retiro de basura, armado de muebles y grúas.",
+    cleaning: "Casas, oficinas y edificios, además de lavado a presión, garajes, ventanas y alfombras.",
+    tech: "Reparación de teléfonos, computadoras y electrónicos, montaje de TV y casa inteligente.",
+    art: "Murales, letreros, fotografía, carpintería artística y otros trabajos creativos.",
+    auto: "Mecánicos a domicilio, vidrios de auto, rotulado de vehículos, detallado y llantas.",
+    events: "DJ, bartenders, comida y ayuda para eventos.",
+    personal: "Barberos a domicilio, cabello, maquillaje y otros cuidados personales.",
+    pets: "Aseo de mascotas, paseo de perros y cuidado de mascotas.",
   },
 };
 

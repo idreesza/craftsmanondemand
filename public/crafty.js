@@ -38,6 +38,19 @@ const TRADES = [
   ['pet-grooming','Mobile Pet Grooming','pets'],['pet-sitting','Dog Walking & Pet Sitting','pets'],
   ['other','Other skill','other']
 ];
+/* One plain line per category: what kinds of jobs belong there. */
+const CAT_DESC = {
+  all: 'Every kind of pro on Crafty. Pick a category to narrow it down, or describe your problem below.',
+  home: 'Fixing and building around the house: repairs, plumbing, electrical, painting, floors, roofs, decks, fences and garage doors.',
+  outdoor: 'Work outside the house: lawns, landscaping, tree trimming, pools and gutters.',
+  cleaning: 'Homes, offices and buildings, plus pressure washing, garage cleanouts, windows, carpets and air ducts.',
+  moving: 'Moving, hauling junk away, putting furniture together and towing.',
+  auto: 'Cars and trucks: mobile mechanics who come to you, auto glass, wraps, detailing, tires and car audio.',
+  electronics: 'Fixing phones, tablets, computers and other electronics, plus TV mounting and smart home setup.',
+  creative: 'Murals, photography, sign painting, custom woodworking, upholstery and tailoring.',
+  events: 'Parties and personal care: DJs, bartenders, chefs and caterers, mobile barbers and makeup artists.',
+  pets: 'Mobile pet grooming, dog walking and pet sitting.'
+};
 const catOf = id => (TRADES.find(t => t[0] === id) || [,,'other'])[2];
 const catName = id => (CATEGORIES.find(c => c[0] === id) || [,'Other'])[1];
 const tradeName = id => (TRADES.find(t => t[0] === id) || [,'Other skill'])[1];
@@ -151,6 +164,25 @@ function guessTrade(text){
   return best;
 }
 
+/* Problem helper: asks the site's AI endpoint which trade fits a problem written in plain words.
+   Falls back to the keyword matcher when the endpoint is missing, off or unsure. */
+const SUGGEST_ENDPOINT = '/api/suggest-trade';
+async function suggestTrade(text){
+  const t = String(text || '').trim().slice(0, 300);
+  if (!t) return null;
+  if (SUGGEST_ENDPOINT) {
+    try {
+      const r = await fetch(SUGGEST_ENDPOINT, {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({problem: t})});
+      if (r.ok) {
+        const d = await r.json();
+        if (d && d.trade && TRADES.some(x => x[0] === d.trade && x[0] !== 'other')) return {trade: d.trade, note: d.note || '', ai: true};
+      }
+    } catch (e) {}
+  }
+  const g = guessTrade(t);
+  return g ? {trade: g, note: '', ai: false} : null;
+}
+
 /* Dallas–Fort Worth ZIP prefixes (approximate: 750–753, 760–762). Homeowners open here first. */
 const inDFW = zip => /^(75[0-3]|76[0-2])\d{2}$/.test(zip);
 
@@ -262,10 +294,27 @@ const pages = {
         `<div class="empty"><p><b>No ${esc(catName(c).toLowerCase())} example yet.</b> Be one of the first ${esc(catName(c).toLowerCase())} pros on Crafty.</p>
          <a class="btn btn-orange" href="/join">Create Free Profile <span aria-hidden="true">→</span></a></div>`;
       $('exFind').href = '/find' + (c === 'all' ? '' : '?cat=' + c);
+      $('catDesc').textContent = CAT_DESC[c] || '';
     };
     renderPills($('pills'), 'all', draw);
     wireArrows($('pillPrev'), $('pillNext'), $('pills'));
     draw('all');
+
+    // Problem helper: describe the problem, get the right trade
+    const hf = $('helpForm');
+    if (hf) hf.addEventListener('submit', async e => {
+      e.preventDefault();
+      const q = $('helpQ').value.trim(), out = $('helpOut');
+      if (!q) { out.textContent = 'Type what’s wrong, like “garage door won’t close”.'; return; }
+      out.textContent = 'Finding the right pro…';
+      const r = await suggestTrade(q);
+      if (!r) {
+        out.innerHTML = `We couldn’t tell from that. Pick a category above, or <a href="/request?${new URLSearchParams({d: q})}">send us the job</a> and we’ll match you.`;
+        return;
+      }
+      const href = '/find?' + new URLSearchParams({cat: catOf(r.trade), trade: r.trade, q});
+      out.innerHTML = `This sounds like a <b>${esc(tradeName(r.trade))}</b> job (${esc(catName(catOf(r.trade)))}).${r.note ? ' ' + esc(r.note) : ''} <a class="btn btn-green btn-sm" href="${href}">See ${esc(tradeName(r.trade))} pros <span aria-hidden="true">→</span></a>`;
+    });
 
     // Comparison table
     const rows = [
@@ -299,7 +348,9 @@ const pages = {
       trade.innerHTML = '<option value="">All trades</option>' + tradeOptions(keep, false, cat.value || null).replace(/<option value="other"[^>]*>Other skill<\/option>/, '');
     };
     fillTrades();
-    cat.addEventListener('change', () => { trade.value = ''; fillTrades(); draw(); });
+    const showDesc = () => { $('fCatDesc').textContent = cat.value ? CAT_DESC[cat.value] : ''; };
+    showDesc();
+    cat.addEventListener('change', () => { trade.value = ''; fillTrades(); showDesc(); draw(); });
     q.value = params.get('q') || '';
     let kind = 'both';
     const kinds = document.querySelectorAll('[data-kind]');
@@ -308,8 +359,14 @@ const pages = {
     }));
     const hint = $('fHint');
 
-    function suggest(){
-      const g = q.value.trim() && guessTrade(q.value);
+    let asked = '';
+    async function suggest(){
+      let g = q.value.trim() && guessTrade(q.value);
+      if (!g && SUGGEST_ENDPOINT && q.value.trim().split(/\s+/).length >= 2 && q.value.trim() !== asked) {
+        asked = q.value.trim();
+        const r = await suggestTrade(asked);
+        g = r && r.trade;
+      }
       if (g && g !== trade.value) {
         hint.innerHTML = `This sounds like a <b>${esc(tradeName(g))}</b> job. <button type="button" class="linkbtn" id="useHint">Show ${esc(tradeName(g))} pros</button>`;
         $('useHint').addEventListener('click', () => { cat.value = catOf(g); fillTrades(); trade.value = g; hint.textContent = ''; draw(); });

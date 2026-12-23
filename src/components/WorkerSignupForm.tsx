@@ -205,6 +205,9 @@ export function WorkerSignupForm({ locale, dict }: { locale: JoinLocale; dict: J
                   <legend className="font-utility text-[11px] uppercase tracking-wide text-steel-deep">
                     {dict.groups[g]}
                   </legend>
+                  {dict.groupHints?.[g] && (
+                    <p className="mt-0.5 text-xs text-ink-soft">{dict.groupHints[g]}</p>
+                  )}
                   <div className="mt-1.5 flex flex-wrap gap-2">
                     {items.map((tr) => {
                       const on = Boolean(selected[tr.slug]);
