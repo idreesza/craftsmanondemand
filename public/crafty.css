@@ -310,3 +310,18 @@ textarea{resize:vertical;font:inherit;font-size:16px}
 @media (max-width:480px){.ba-pick{grid-template-columns:1fr}}
 .tr-baprev .ba{max-width:420px}
 .p-ba-wrap{margin-top:18px}.p-ba-wrap h2{font-size:20px;margin:0 0 4px}
+/* 360° before & after viewer */
+.pano{position:relative;aspect-ratio:16/9;border-radius:12px;overflow:hidden;background:#222;touch-action:pan-y;user-select:none}
+.pano-strip{position:absolute;inset:0;margin:0;border-radius:0;background-size:auto 100%;background-repeat:repeat-x;background-position:var(--pan) 50%}
+.pano-strip.ph{width:300%;left:calc(var(--pan) * -2);right:auto;padding:12px}
+.pano-strip.ph span{position:sticky;left:12px}
+.pano[data-show=after] .pano-before,.pano[data-show=before] .pano-after{visibility:hidden}
+.pano-tag{position:absolute;top:10px;left:10px;padding:3px 9px;border-radius:99px;background:rgba(0,0,0,.6);color:#fff;font-size:12px;font-weight:700;pointer-events:none;z-index:2}
+.pano-switch{position:absolute;top:8px;right:8px;display:flex;background:rgba(0,0,0,.55);border-radius:99px;padding:3px;z-index:3}
+.pano-switch button{border:0;background:none;color:#fff;font:inherit;font-size:13px;font-weight:700;padding:6px 12px;border-radius:99px;cursor:pointer;min-height:32px}
+.pano-switch button[aria-pressed=true]{background:#fff;color:#222}
+.pano-range{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:grab;z-index:1}
+.pano:focus-within .pano-hint{outline:3px solid var(--orange,#f08a3e)}
+.pano-hint{position:absolute;bottom:10px;left:50%;transform:translateX(-50%);padding:3px 10px;border-radius:99px;background:rgba(0,0,0,.55);color:#fff;font-size:12px;pointer-events:none;z-index:2}
+.plan-badge{display:inline-block;padding:1px 8px;border-radius:99px;background:var(--green,#1f7a4d);color:#fff;font-size:12px;font-weight:700}
+.tr-panoprev .pano{max-width:480px}

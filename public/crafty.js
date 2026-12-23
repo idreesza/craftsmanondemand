@@ -79,7 +79,7 @@ const PROS = [
   {id:'kevin', name:'Kevin T.', trade:'phone-repair', area:'Richardson, TX', extras:['computer-repair','electronics-repair'], photo:true, idv:false, lic:false, kind:'independent', free:false, langs:['Tiếng Việt','English'],
    bio:'Cracked screens, batteries and charging ports, done at your door.', photos:['iPhone screen','Tablet battery','Laptop keyboard']},
   {id:'sparkle', name:'Bright Space Cleaning', trade:'building-cleaning', area:'Dallas, TX', extras:['pressure-washing','garage-cleaning'], photo:true, idv:false, lic:false, kind:'company', free:true, langs:['English','Español'],
-   bio:'Offices, garages and driveways, from weekly cleaning to one-time jobs.', ba:[{job:'Driveway pressure wash', before:'Stained concrete', after:'Clean driveway'},{job:'Garage cleanout', before:'Packed garage', after:'Swept and organized'}], photos:['Office floor','Pressure-washed driveway','Garage cleanout']},
+   bio:'Offices, garages and driveways, from weekly cleaning to one-time jobs.', pano:[{job:'Office floor deep clean', before:'Office before cleaning', after:'Office after cleaning'}], ba:[{job:'Driveway pressure wash', before:'Stained concrete', after:'Clean driveway'},{job:'Garage cleanout', before:'Packed garage', after:'Swept and organized'}], photos:['Office floor','Pressure-washed driveway','Garage cleanout']},
 ];
 const proById = id => PROS.find(p => p.id === id);
 /* Trades that need a state license in Texas: verification asks for a license number for these. */
@@ -213,7 +213,7 @@ function cardHTML(p){
       <h3>${esc(p.name)} <span class="example">Example profile</span></h3></div>
       <p class="meta">${esc(tradeName(p.trade))} • ${esc(p.area)}${p.kind === 'company' ? ' • Company' : ''}</p>
       ${p.extras.length ? `<p class="also">Also: ${p.extras.map(t => esc(tradeName(t))).join(', ')}</p>` : ''}
-      <div class="chips">${p.idv ? `<span class="chip chip-v">${ICON_CHECK}ID verified</span>` : ''}${p.lic ? `<span class="chip chip-v">${ICON_CHECK}Licensed</span>` : ''}<span class="chip">${ICON_CHECK}Phone verified</span><span class="chip">${ICON_CHECK}Email verified</span>${p.free ? '<span class="chip chip-o">Free today</span>' : ''}${p.ba && p.ba.length ? '<span class="chip chip-ba">Before &amp; after</span>' : ''}</div>
+      <div class="chips">${p.idv ? `<span class="chip chip-v">${ICON_CHECK}ID verified</span>` : ''}${p.lic ? `<span class="chip chip-v">${ICON_CHECK}Licensed</span>` : ''}<span class="chip">${ICON_CHECK}Phone verified</span><span class="chip">${ICON_CHECK}Email verified</span>${p.free ? '<span class="chip chip-o">Free today</span>' : ''}${p.ba && p.ba.length ? '<span class="chip chip-ba">Before &amp; after</span>' : ''}${p.pano && p.pano.length ? '<span class="chip chip-ba">360° view</span>' : ''}</div>
       <p class="new">New: no reviews yet</p>
       <p class="bio">${esc(p.bio)}</p>
     </div>
@@ -234,6 +234,30 @@ function baHTML(job, before, after, opts = {}){
     <input class="ba-range" type="range" min="0" max="100" value="50" aria-label="Before and after: ${esc(job)}. Slide left to see more of the after photo, right to see more of the before.">
   </div>${job ? `<p class="ba-cap">${esc(job)}</p>` : ''}`;
 }
+/* 360° before & after: drag to look around the room, switch between before and after.
+   Part of the $10/month plan (up to three 360° photos in total) and the $50 plan (up to 20). */
+function panoHTML(job, before, after, opts = {}){
+  const strip = (cls, content) => opts.img
+    ? `<div class="pano-strip ${cls}" style="background-image:url('${content}')"></div>`
+    : `<div class="pano-strip ph ${cls === 'pano-before' ? 'ph-b' : ''} ${cls}"><span>${esc(content)}</span></div>`;
+  return `<div class="pano" data-show="after" style="--pan:50%">
+    ${strip('pano-before', before)}${strip('pano-after', after)}
+    <span class="pano-tag">360° view</span>
+    <div class="pano-switch" role="group" aria-label="Show">
+      <button type="button" data-show="before" aria-pressed="false">Before</button><button type="button" data-show="after" aria-pressed="true">After</button>
+    </div>
+    <input class="pano-range" type="range" min="0" max="100" value="50" aria-label="Look around: ${esc(job)}">
+    <span class="pano-hint" aria-hidden="true">‹ drag to look around ›</span>
+  </div>${job ? `<p class="ba-cap">${esc(job)}</p>` : ''}`;
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest && e.target.closest('.pano-switch button'); if (!b) return;
+  const box = b.closest('.pano'); box.dataset.show = b.dataset.show;
+  box.querySelectorAll('.pano-switch button').forEach(x => x.setAttribute('aria-pressed', x === b));
+});
+document.addEventListener('input', e => {
+  if (e.target.classList && e.target.classList.contains('pano-range')) e.target.parentElement.style.setProperty('--pan', e.target.value + '%');
+});
 document.addEventListener('input', e => {
   if (e.target.classList && e.target.classList.contains('ba-range')) e.target.parentElement.style.setProperty('--pos', e.target.value + '%');
 });
@@ -419,7 +443,10 @@ const pages = {
       `<figure class="ph ${['','ph-a','ph-b'][i]}" data-photo="${esc(p.id)}-${i+1}"><span>${esc(c)}</span></figure>`).join('');
     const ba = p.ba || [];
     $('pBaWrap').hidden = !ba.length;
-    $('pBa').innerHTML = ba.map(b => `<div class="ba-item">${baHTML(b.job, 'Before: ' + b.before, 'After: ' + b.after)}</div>`).join('');
+    const pano = p.pano || [];
+    $('pBaWrap').hidden = !ba.length && !pano.length;
+    $('pBa').innerHTML = pano.map(b => `<div class="ba-item">${panoHTML(b.job, 'Before: ' + b.before + ' (360° photo)', 'After: ' + b.after + ' (360° photo)')}</div>`).join('')
+      + ba.map(b => `<div class="ba-item">${baHTML(b.job, 'Before: ' + b.before, 'After: ' + b.after)}</div>`).join('');
     $('pName').textContent = p.name;
     $('pMeta').textContent = `${tradeName(p.trade)} • ${p.area}${p.kind === 'company' ? ' • Company' : ' • Independent worker'}`;
     $('pBio').textContent = p.bio;
@@ -524,6 +551,7 @@ const pages = {
         <fieldset class="tr-style"><legend>How do you want to show your work?</legend>
           <label class="opt"><input type="radio" name="jStyle${n}" value="regular" checked> Regular photos <span class="help">1 or 2 photos of finished jobs</span></label>
           <label class="opt"><input type="radio" name="jStyle${n}" value="ba"> Before &amp; after <span class="help">Homeowners slide between how it was and how it ended</span></label>
+          <label class="opt"><input type="radio" name="jStyle${n}" value="pano"> 360° before &amp; after <span class="plan-badge">$10 and $50 plans</span> <span class="help">Homeowners look around the whole space, before and after. The $10/month plan includes up to three 360° photos; the $50 plan includes up to 20. Paid plans aren’t open yet.</span></label>
         </fieldset>
         <div class="tr-reg">
           <label>Photos of real jobs in this trade (1 or 2)<input id="jPhotos${n}" type="file" accept="image/*" multiple class="tr-photos"></label>
@@ -536,6 +564,14 @@ const pages = {
           </div>
           <label>What was the job? (optional)<input id="jBaJob${n}" maxlength="60" placeholder="e.g. Driveway pressure wash"></label>
           <div class="tr-baprev"></div>
+        </div>
+        <div class="tr-pano" hidden>
+          <p class="help">Take a 360° photo with your phone’s panorama or 360 mode, or a 360 camera, before you start and after you finish. This turns on when you join the $10 or $50 plan. The $10 plan includes up to three 360° photos in total, and the $50 plan up to 20.</p>
+          <div class="ba-pick">
+            <label>Before 360° photo<input id="jPanoB${n}" type="file" accept="image/*"></label>
+            <label>After 360° photo<input id="jPanoA${n}" type="file" accept="image/*"></label>
+          </div>
+          <div class="tr-panoprev"></div>
         </div>
         <label class="tr-lic" hidden>Texas license number for this trade<input id="jLic${n}" autocomplete="off"><span class="help">Needed for the verified badge in a licensed trade. We check it against the state's public license lookup.</span></label>`;
       rowsEl.append(row);
@@ -553,6 +589,7 @@ const pages = {
       row.querySelectorAll(`[name=jStyle${n}]`).forEach(r => r.addEventListener('change', () => {
         row.querySelector('.tr-reg').hidden = styleOf() !== 'regular';
         row.querySelector('.tr-ba').hidden = styleOf() !== 'ba';
+        row.querySelector('.tr-pano').hidden = styleOf() !== 'pano';
       }));
       const baPrev = () => {
         const b = $('jBefore' + n).files[0], a = $('jAfter' + n).files[0], box = row.querySelector('.tr-baprev');
@@ -561,6 +598,13 @@ const pages = {
           : '';
       };
       $('jBefore' + n).addEventListener('change', baPrev); $('jAfter' + n).addEventListener('change', baPrev);
+      const panoPrev = () => {
+        const b = $('jPanoB' + n).files[0], a = $('jPanoA' + n).files[0], box = row.querySelector('.tr-panoprev');
+        box.innerHTML = b && a && b.type.startsWith('image/') && a.type.startsWith('image/')
+          ? '<p class="help">Preview: drag to look around, and switch between before and after.</p>' + panoHTML('', URL.createObjectURL(b), URL.createObjectURL(a), {img: true})
+          : '';
+      };
+      $('jPanoB' + n).addEventListener('change', panoPrev); $('jPanoA' + n).addEventListener('change', panoPrev);
       row.querySelector('.tr-remove').addEventListener('click', () => { row.remove(); relabel(); $('jAdd').focus(); });
       relabel();
       return row;
@@ -605,21 +649,27 @@ const pages = {
       const seen = new Set();
       const tradeChecks = rows.flatMap((r, i) => {
         const n = r.dataset.n, t = $('jTrade' + n).value, files = $('jPhotos' + n).files.length;
-        const isBa = r.querySelector(`[name=jStyle${n}]:checked`).value === 'ba';
+        const style = r.querySelector(`[name=jStyle${n}]:checked`).value, isBa = style === 'ba', isPano = style === 'pano';
         const label = i === 0 ? 'your main trade' : `extra trade ${i}`;
         const dup = t && t !== 'other' && seen.has(t); if (t) seen.add(t);
         return [
           [$('jTrade' + n), !!t && !dup, dup ? `You picked ${tradeName(t)} twice. Choose a different ${label}.` : `Pick ${label}.`],
           [$('jOther' + n), t !== 'other' || !!v('jOther' + n), `Tell us the skill for ${label}.`],
-          [$('jPhotos' + n), isBa || (files >= 1 && files <= 2), `Add 1 or 2 photos of real jobs for ${label}.`],
+          [$('jPhotos' + n), isBa || isPano || (files >= 1 && files <= 2), `Add 1 or 2 photos of real jobs for ${label}.`],
+          [$('jPanoB' + n), !isPano || $('jPanoB' + n).files.length === 1, `Add a before 360° photo for ${label}.`],
+          [$('jPanoA' + n), !isPano || $('jPanoA' + n).files.length === 1, `Add an after 360° photo for ${label}.`],
           [$('jBefore' + n), !isBa || $('jBefore' + n).files.length === 1, `Add a before photo for ${label}.`],
           [$('jAfter' + n), !isBa || $('jAfter' + n).files.length === 1, `Add an after photo for ${label}.`],
           [$('jLic' + n), !$('jVerify').checked || !LICENSED.includes(t) || !!v('jLic' + n), `Add your Texas license number for ${tradeName(t)}, or untick “Get verified”.`]
         ];
       });
+      const panoCount = rows.reduce((t, r) => t + (r.querySelector(`[name=jStyle${r.dataset.n}]:checked`).value === 'pano'
+        ? $('jPanoB' + r.dataset.n).files.length + $('jPanoA' + r.dataset.n).files.length : 0), 0);
       const msg = check([
         [$('jName'), !!v('jName'), 'Enter your name.'],
         ...tradeChecks,
+        [rows.find(r => r.querySelector(`[name=jStyle${r.dataset.n}]:checked`).value === 'pano')?.querySelector('[value=pano]') || $('jName'), panoCount <= 3,
+          'The $10 plan includes up to three 360° photos (the $50 plan, up to 20). Use regular or before-and-after photos for your other trades.'],
         [$('jZip'), zipOk(v('jZip')), 'Enter the 5-digit ZIP code where you work.'],
         [$('jPhone'), phoneOk(v('jPhone')), 'Enter a mobile number with area code.'],
         [$('jEmail'), emailOk(v('jEmail')), 'Enter a valid email address.'],
@@ -630,11 +680,12 @@ const pages = {
       // trades[0] is the main trade. Photos need file storage on the server (not in this preview).
       const trades = rows.map((r, i) => ({trade: $('jTrade' + r.dataset.n).value, otherSkill: v('jOther' + r.dataset.n),
         main: i === 0, photoStyle: r.querySelector(`[name=jStyle${r.dataset.n}]:checked`).value,
-        photoCount: r.querySelector(`[name=jStyle${r.dataset.n}]:checked`).value === 'ba' ? 2 : $('jPhotos' + r.dataset.n).files.length,
+        photoCount: ['ba','pano'].includes(r.querySelector(`[name=jStyle${r.dataset.n}]:checked`).value) ? 2 : $('jPhotos' + r.dataset.n).files.length,
         beforeAfterJob: v('jBaJob' + r.dataset.n)}));
       const data = {name: v('jName'), accountType: (document.querySelector('[name=accountType]:checked') || {}).value,
         trades, zip: v('jZip'), phone: v('jPhone'), email: v('jEmail'), language: v('jLang'),
         hasProfilePhoto: $('jPhoto').files.length > 0,
+        wants360: rows.some(r => r.querySelector(`[name=jStyle${r.dataset.n}]:checked`).value === 'pano'),
         // Verification: the ID check and the $10/year subscription run through Stripe (Identity + Checkout), re-checked yearly at renewal,
         // so the site never stores ID images or card details. Only license numbers are sent here.
         verify: $('jVerify').checked ? {requested: true, licenses: rows.map(r => ({trade: $('jTrade' + r.dataset.n).value, number: v('jLic' + r.dataset.n)})).filter(l => l.number)} : {requested: false}};
@@ -642,6 +693,7 @@ const pages = {
         const r = await send(CONFIG.signupEndpoint, data);
         showOk($('jOk'), 'You’re in! We’ll text you a code to verify your phone, then help you finish your profile. Your first 6 months are free.'
           + ($('jVerify').checked ? ' Next, we’ll send you a secure link to check your ID and pay the $10/year verification fee.' : '')
+          + (data.wants360 ? ' Your 360° photos turn on when the $10 and $50 plans open. We’ll let you know.' : '')
           + (data.hasProfilePhoto ? '' : ' Add a profile photo so homeowners can find you in search.')
           + (r === 'preview' ? PREVIEW_NOTE : ''));
         if (r !== 'preview') e.target.reset();
