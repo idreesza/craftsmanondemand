@@ -235,7 +235,7 @@ function baHTML(job, before, after, opts = {}){
   </div>${job ? `<p class="ba-cap">${esc(job)}</p>` : ''}`;
 }
 /* 360° before & after: drag to look around the room, switch between before and after.
-   Part of the $10/month plan (up to three 360° photos in total) and the $50 plan (up to 20). */
+   Part of the $10/month plan (up to three 360° photos in total) and the $50 plan (up to 20: 10 before-and-after pairs). */
 function panoHTML(job, before, after, opts = {}){
   const strip = (cls, content) => opts.img
     ? `<div class="pano-strip ${cls}" style="background-image:url('${content}')"></div>`
@@ -551,7 +551,7 @@ const pages = {
         <fieldset class="tr-style"><legend>How do you want to show your work?</legend>
           <label class="opt"><input type="radio" name="jStyle${n}" value="regular" checked> Regular photos <span class="help">1 or 2 photos of finished jobs</span></label>
           <label class="opt"><input type="radio" name="jStyle${n}" value="ba"> Before &amp; after <span class="help">Homeowners slide between how it was and how it ended</span></label>
-          <label class="opt"><input type="radio" name="jStyle${n}" value="pano"> 360° before &amp; after <span class="plan-badge">$10 and $50 plans</span> <span class="help">Homeowners look around the whole space, before and after. The $10/month plan includes up to three 360° photos; the $50 plan includes up to 20. Paid plans aren’t open yet.</span></label>
+          <label class="opt"><input type="radio" name="jStyle${n}" value="pano"> 360° before &amp; after <span class="plan-badge">$10 and $50 plans</span> <span class="help">Homeowners look around the whole space, before and after. The $10/month plan includes up to three 360° photos; the $50 plan includes up to 20 (10 before and 10 after). Paid plans aren’t open yet.</span></label>
         </fieldset>
         <div class="tr-reg">
           <label>Photos of real jobs in this trade (1 or 2)<input id="jPhotos${n}" type="file" accept="image/*" multiple class="tr-photos"></label>
@@ -566,7 +566,7 @@ const pages = {
           <div class="tr-baprev"></div>
         </div>
         <div class="tr-pano" hidden>
-          <p class="help">Take a 360° photo with your phone’s panorama or 360 mode, or a 360 camera, before you start and after you finish. This turns on when you join the $10 or $50 plan. The $10 plan includes up to three 360° photos in total, and the $50 plan up to 20.</p>
+          <p class="help">Take a 360° photo with your phone’s panorama or 360 mode, or a 360 camera, before you start and after you finish. This turns on when you join the $10 or $50 plan. The $10 plan includes up to three 360° photos in total, and the $50 plan up to 20 (10 before and 10 after).</p>
           <div class="ba-pick">
             <label>Before 360° photo<input id="jPanoB${n}" type="file" accept="image/*"></label>
             <label>After 360° photo<input id="jPanoA${n}" type="file" accept="image/*"></label>
@@ -669,7 +669,7 @@ const pages = {
         [$('jName'), !!v('jName'), 'Enter your name.'],
         ...tradeChecks,
         [rows.find(r => r.querySelector(`[name=jStyle${r.dataset.n}]:checked`).value === 'pano')?.querySelector('[value=pano]') || $('jName'), panoCount <= 3,
-          'The $10 plan includes up to three 360° photos (the $50 plan, up to 20). Use regular or before-and-after photos for your other trades.'],
+          'The $10 plan includes up to three 360° photos (the $50 plan, up to 20: 10 before and 10 after). Use regular or before-and-after photos for your other trades.'],
         [$('jZip'), zipOk(v('jZip')), 'Enter the 5-digit ZIP code where you work.'],
         [$('jPhone'), phoneOk(v('jPhone')), 'Enter a mobile number with area code.'],
         [$('jEmail'), emailOk(v('jEmail')), 'Enter a valid email address.'],
