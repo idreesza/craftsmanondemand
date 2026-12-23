@@ -1,6 +1,6 @@
 export const site = {
   name: "CraftsmanOnDemand",
-  shortName: "CraftsmanOnDemand",
+  shortName: "Crafty",
   tagline: "DFW's portfolio-first marketplace for verified craftsmen",
   domain: "https://craftsmanondemand.com",
   region: "Dallas-Fort Worth Metroplex",
@@ -11,6 +11,7 @@ export const site = {
 };
 
 export const primaryNav = [
+  { href: "/find", label: "Find a Pro" },
   { href: "/dfw", label: "DFW Service Area" },
   { href: "/services", label: "Services" },
   { href: "/how-it-works", label: "How It Works" },

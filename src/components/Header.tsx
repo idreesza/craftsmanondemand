@@ -32,16 +32,16 @@ export function Header() {
 
         <div className="hidden items-center gap-3 md:flex">
           <Link
-            href="/craftsmen/apply"
+            href="/join"
             className="rounded-sm border border-steel px-4 py-2 text-sm font-semibold text-steel-deep transition-colors hover:bg-steel hover:text-canvas"
           >
-            Apply as a Craftsman
+            Join as a Worker
           </Link>
           <Link
-            href="/get-a-quote"
+            href="/request"
             className="rounded-sm bg-rust px-4 py-2 text-sm font-semibold text-canvas transition-colors hover:bg-rust-deep"
           >
-            Get a Quote
+            Request a Job
           </Link>
         </div>
 
@@ -71,18 +71,18 @@ export function Header() {
             ))}
             <div className="mt-2 flex flex-col gap-2 border-t border-line pt-3">
               <Link
-                href="/craftsmen/apply"
+                href="/join"
                 onClick={() => setOpen(false)}
                 className="rounded-sm border border-steel px-4 py-2.5 text-center text-sm font-semibold text-steel-deep"
               >
-                Apply as a Craftsman
+                Join as a Worker
               </Link>
               <Link
-                href="/get-a-quote"
+                href="/request"
                 onClick={() => setOpen(false)}
                 className="rounded-sm bg-rust px-4 py-2.5 text-center text-sm font-semibold text-canvas"
               >
-                Get a Quote
+                Request a Job
               </Link>
             </div>
           </Container>

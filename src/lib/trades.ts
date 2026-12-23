@@ -154,6 +154,7 @@ export const trades: Trade[] = [
   t("mobile-tire", "auto", "Mobile tire tech", "Llantero a domicilio"),
   t("windshield-repair", "auto", "Windshield repair tech", "Reparación de parabrisas"),
   t("car-audio", "auto", "Car audio installer", "Instalador de audio para autos"),
+  t("vehicle-wrap", "auto", "Vehicle wrap installer (vinyl car wraps)", "Instalador de vinil para autos (car wrap)"),
 
   // Events
   t("event-setup", "events", "Event setup crew", "Montaje de eventos"),

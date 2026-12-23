@@ -56,8 +56,8 @@ export function Footer() {
               </Link>
             </li>
             <li>
-              <Link href="/craftsmen/apply" className="text-ink-on-deep-soft hover:text-ink-on-deep">
-                Apply as a Craftsman
+              <Link href="/join" className="text-ink-on-deep-soft hover:text-ink-on-deep">
+                Join as a Worker
               </Link>
             </li>
           </ul>
