@@ -63,9 +63,9 @@ const PROS = [
   {id:'james',  name:'James L.',  trade:'electrical', area:'Dallas, TX', extras:[], photo:true, idv:false, lic:false, kind:'independent', free:false, langs:['English'],
    bio:'Lighting, outlets and ceiling fans. Clean, careful work.', photos:['Panel tidy-up','Outlet replacement','Light fixture install']},
   {id:'tony',   name:'Tony R.',   trade:'carpentry', area:'Dallas, TX', extras:['painting','drywall'], photo:true, idv:false, lic:false, kind:'independent', free:true,  langs:['English','Español'],
-   bio:'Carpentry, repairs and renovations.', photos:['Trim and molding','Custom shelving','Door frame repair']},
+   bio:'Carpentry, repairs and renovations.', ba:[{job:'Door frame repair', before:'Split, rotted frame', after:'New trim, painted'}], photos:['Trim and molding','Custom shelving','Door frame repair']},
   {id:'maria',  name:'Maria G.',  trade:'painting', area:'Fort Worth, TX', extras:['drywall'], photo:true, idv:false, lic:false, kind:'independent', free:true, langs:['Español','English'],
-   bio:'Interior and exterior painting. Neat and on time.', photos:['Living room repaint','Cabinet refresh','Exterior trim']},
+   bio:'Interior and exterior painting. Neat and on time.', ba:[{job:'Living room repaint', before:'Faded, scuffed walls', after:'Fresh two-tone paint'}], photos:['Living room repaint','Cabinet refresh','Exterior trim']},
   {id:'ahmed',  name:'Ahmed K.',  trade:'handyman', area:'Arlington, TX', extras:['painting','carpentry'], photo:true, idv:false, lic:false, kind:'independent', free:false, langs:['English','العربية'],
    bio:'TV mounting, furniture assembly and small home repairs.', photos:['TV wall mount','Shelf install','Furniture assembly']},
   {id:'luis',   name:'Luis & Sons Moving', trade:'moving', area:'Irving, TX', extras:['cleaning'], photo:true, idv:false, lic:false, kind:'company', free:true, langs:['Español','English'],
@@ -75,11 +75,11 @@ const PROS = [
   {id:'dee',    name:'Dee W.',    trade:'locksmith', area:'Plano, TX', extras:[], photo:false, idv:false, lic:false, kind:'independent', free:true, langs:['English'],
    bio:'Lockouts, rekeys and new locks.', photos:['Deadbolt install','Rekey service','Smart lock setup']},
   {id:'rafael', name:'Rafael M.', trade:'mobile-mechanic', area:'Garland, TX', extras:['auto-glass'], photo:true, idv:false, lic:false, kind:'independent', free:true, langs:['Español','English'],
-   bio:'Brakes, batteries and diagnostics at your driveway.', photos:['Brake job','Battery swap','Engine diagnostics']},
+   bio:'Brakes, batteries and diagnostics at your driveway.', ba:[{job:'Windshield replacement', before:'Cracked windshield', after:'New glass'}], photos:['Brake job','Battery swap','Engine diagnostics']},
   {id:'kevin', name:'Kevin T.', trade:'phone-repair', area:'Richardson, TX', extras:['computer-repair','electronics-repair'], photo:true, idv:false, lic:false, kind:'independent', free:false, langs:['Tiếng Việt','English'],
    bio:'Cracked screens, batteries and charging ports, done at your door.', photos:['iPhone screen','Tablet battery','Laptop keyboard']},
   {id:'sparkle', name:'Bright Space Cleaning', trade:'building-cleaning', area:'Dallas, TX', extras:['pressure-washing','garage-cleaning'], photo:true, idv:false, lic:false, kind:'company', free:true, langs:['English','Español'],
-   bio:'Offices, garages and driveways, from weekly cleaning to one-time jobs.', photos:['Office floor','Pressure-washed driveway','Garage cleanout']},
+   bio:'Offices, garages and driveways, from weekly cleaning to one-time jobs.', ba:[{job:'Driveway pressure wash', before:'Stained concrete', after:'Clean driveway'},{job:'Garage cleanout', before:'Packed garage', after:'Swept and organized'}], photos:['Office floor','Pressure-washed driveway','Garage cleanout']},
 ];
 const proById = id => PROS.find(p => p.id === id);
 /* Trades that need a state license in Texas: verification asks for a license number for these. */
@@ -213,13 +213,30 @@ function cardHTML(p){
       <h3>${esc(p.name)} <span class="example">Example profile</span></h3></div>
       <p class="meta">${esc(tradeName(p.trade))} • ${esc(p.area)}${p.kind === 'company' ? ' • Company' : ''}</p>
       ${p.extras.length ? `<p class="also">Also: ${p.extras.map(t => esc(tradeName(t))).join(', ')}</p>` : ''}
-      <div class="chips">${p.idv ? `<span class="chip chip-v">${ICON_CHECK}ID verified</span>` : ''}${p.lic ? `<span class="chip chip-v">${ICON_CHECK}Licensed</span>` : ''}<span class="chip">${ICON_CHECK}Phone verified</span><span class="chip">${ICON_CHECK}Email verified</span>${p.free ? '<span class="chip chip-o">Free today</span>' : ''}</div>
+      <div class="chips">${p.idv ? `<span class="chip chip-v">${ICON_CHECK}ID verified</span>` : ''}${p.lic ? `<span class="chip chip-v">${ICON_CHECK}Licensed</span>` : ''}<span class="chip">${ICON_CHECK}Phone verified</span><span class="chip">${ICON_CHECK}Email verified</span>${p.free ? '<span class="chip chip-o">Free today</span>' : ''}${p.ba && p.ba.length ? '<span class="chip chip-ba">Before &amp; after</span>' : ''}</div>
       <p class="new">New: no reviews yet</p>
       <p class="bio">${esc(p.bio)}</p>
     </div>
     <a class="btn btn-green" href="/profile?id=${encodeURIComponent(p.id)}">View Profile <span aria-hidden="true">→</span></a>
   </article>`;
 }
+
+/* Before & after: two photos stacked, a slider shows more of one or the other.
+   The range input covers the frame, so it works by drag, tap and keyboard. */
+function baHTML(job, before, after, opts = {}){
+  const side = (cls, content) => opts.img
+    ? `<img class="ba-img ${cls}" src="${content}" alt="">`
+    : `<figure class="ph ${cls === 'ba-before' ? 'ph-b' : ''} ba-img ${cls}"><span>${esc(content)}</span></figure>`;
+  return `<div class="ba" style="--pos:50%">
+    ${side('ba-after', after)}${side('ba-before', before)}
+    <span class="ba-tag ba-tag-b">Before</span><span class="ba-tag ba-tag-a">After</span>
+    <span class="ba-line" aria-hidden="true"><span class="ba-knob">‹ ›</span></span>
+    <input class="ba-range" type="range" min="0" max="100" value="50" aria-label="Before and after: ${esc(job)}. Slide left to see more of the after photo, right to see more of the before.">
+  </div>${job ? `<p class="ba-cap">${esc(job)}</p>` : ''}`;
+}
+document.addEventListener('input', e => {
+  if (e.target.classList && e.target.classList.contains('ba-range')) e.target.parentElement.style.setProperty('--pos', e.target.value + '%');
+});
 
 function renderPills(container, current, onPick){
   const all = [['all','All'], ...CATEGORIES];
@@ -400,6 +417,9 @@ const pages = {
     document.title = `${p.name}, ${tradeName(p.trade)} in ${p.area} | Crafty`;
     $('pPhotos').innerHTML = p.photos.map((c, i) =>
       `<figure class="ph ${['','ph-a','ph-b'][i]}" data-photo="${esc(p.id)}-${i+1}"><span>${esc(c)}</span></figure>`).join('');
+    const ba = p.ba || [];
+    $('pBaWrap').hidden = !ba.length;
+    $('pBa').innerHTML = ba.map(b => `<div class="ba-item">${baHTML(b.job, 'Before: ' + b.before, 'After: ' + b.after)}</div>`).join('');
     $('pName').textContent = p.name;
     $('pMeta').textContent = `${tradeName(p.trade)} • ${p.area}${p.kind === 'company' ? ' • Company' : ' • Independent worker'}`;
     $('pBio').textContent = p.bio;
@@ -501,8 +521,22 @@ const pages = {
         <div class="tr-head"><b class="tr-title"></b><button type="button" class="linkbtn tr-remove">Remove</button></div>
         <label><span class="sr">Trade</span><select id="jTrade${n}" class="tr-trade">${tradeOptions(preset || '', true)}</select></label>
         <label class="tr-other" hidden>Tell us your skill<input id="jOther${n}" placeholder="e.g. wall murals, tree trimming"></label>
-        <label>Photos of real jobs in this trade (1 or 2)<input id="jPhotos${n}" type="file" accept="image/*" multiple class="tr-photos"></label>
-        <div class="thumbs tr-thumbs"></div>
+        <fieldset class="tr-style"><legend>How do you want to show your work?</legend>
+          <label class="opt"><input type="radio" name="jStyle${n}" value="regular" checked> Regular photos <span class="help">1 or 2 photos of finished jobs</span></label>
+          <label class="opt"><input type="radio" name="jStyle${n}" value="ba"> Before &amp; after <span class="help">Homeowners slide between how it was and how it ended</span></label>
+        </fieldset>
+        <div class="tr-reg">
+          <label>Photos of real jobs in this trade (1 or 2)<input id="jPhotos${n}" type="file" accept="image/*" multiple class="tr-photos"></label>
+          <div class="thumbs tr-thumbs"></div>
+        </div>
+        <div class="tr-ba" hidden>
+          <div class="ba-pick">
+            <label>Before photo<input id="jBefore${n}" type="file" accept="image/*" class="tr-before"></label>
+            <label>After photo<input id="jAfter${n}" type="file" accept="image/*" class="tr-after"></label>
+          </div>
+          <label>What was the job? (optional)<input id="jBaJob${n}" maxlength="60" placeholder="e.g. Driveway pressure wash"></label>
+          <div class="tr-baprev"></div>
+        </div>
         <label class="tr-lic" hidden>Texas license number for this trade<input id="jLic${n}" autocomplete="off"><span class="help">Needed for the verified badge in a licensed trade. We check it against the state's public license lookup.</span></label>`;
       rowsEl.append(row);
       const sel = row.querySelector('.tr-trade');
@@ -514,6 +548,19 @@ const pages = {
           const img = document.createElement('img'); img.alt = 'Your job photo: ' + f.name; img.src = URL.createObjectURL(f); th.append(img);
         }
       });
+      // Photo style: regular photos, or one before-and-after pair
+      const styleOf = () => row.querySelector(`[name=jStyle${n}]:checked`).value;
+      row.querySelectorAll(`[name=jStyle${n}]`).forEach(r => r.addEventListener('change', () => {
+        row.querySelector('.tr-reg').hidden = styleOf() !== 'regular';
+        row.querySelector('.tr-ba').hidden = styleOf() !== 'ba';
+      }));
+      const baPrev = () => {
+        const b = $('jBefore' + n).files[0], a = $('jAfter' + n).files[0], box = row.querySelector('.tr-baprev');
+        box.innerHTML = b && a && b.type.startsWith('image/') && a.type.startsWith('image/')
+          ? '<p class="help">Preview: drag the slider to compare.</p>' + baHTML($('jBaJob' + n).value.trim(), URL.createObjectURL(b), URL.createObjectURL(a), {img: true})
+          : '';
+      };
+      $('jBefore' + n).addEventListener('change', baPrev); $('jAfter' + n).addEventListener('change', baPrev);
       row.querySelector('.tr-remove').addEventListener('click', () => { row.remove(); relabel(); $('jAdd').focus(); });
       relabel();
       return row;
@@ -558,12 +605,15 @@ const pages = {
       const seen = new Set();
       const tradeChecks = rows.flatMap((r, i) => {
         const n = r.dataset.n, t = $('jTrade' + n).value, files = $('jPhotos' + n).files.length;
+        const isBa = r.querySelector(`[name=jStyle${n}]:checked`).value === 'ba';
         const label = i === 0 ? 'your main trade' : `extra trade ${i}`;
         const dup = t && t !== 'other' && seen.has(t); if (t) seen.add(t);
         return [
           [$('jTrade' + n), !!t && !dup, dup ? `You picked ${tradeName(t)} twice. Choose a different ${label}.` : `Pick ${label}.`],
           [$('jOther' + n), t !== 'other' || !!v('jOther' + n), `Tell us the skill for ${label}.`],
-          [$('jPhotos' + n), files >= 1 && files <= 2, `Add 1 or 2 photos of real jobs for ${label}.`],
+          [$('jPhotos' + n), isBa || (files >= 1 && files <= 2), `Add 1 or 2 photos of real jobs for ${label}.`],
+          [$('jBefore' + n), !isBa || $('jBefore' + n).files.length === 1, `Add a before photo for ${label}.`],
+          [$('jAfter' + n), !isBa || $('jAfter' + n).files.length === 1, `Add an after photo for ${label}.`],
           [$('jLic' + n), !$('jVerify').checked || !LICENSED.includes(t) || !!v('jLic' + n), `Add your Texas license number for ${tradeName(t)}, or untick “Get verified”.`]
         ];
       });
@@ -579,7 +629,9 @@ const pages = {
       if (msg) return;
       // trades[0] is the main trade. Photos need file storage on the server (not in this preview).
       const trades = rows.map((r, i) => ({trade: $('jTrade' + r.dataset.n).value, otherSkill: v('jOther' + r.dataset.n),
-        main: i === 0, photoCount: $('jPhotos' + r.dataset.n).files.length}));
+        main: i === 0, photoStyle: r.querySelector(`[name=jStyle${r.dataset.n}]:checked`).value,
+        photoCount: r.querySelector(`[name=jStyle${r.dataset.n}]:checked`).value === 'ba' ? 2 : $('jPhotos' + r.dataset.n).files.length,
+        beforeAfterJob: v('jBaJob' + r.dataset.n)}));
       const data = {name: v('jName'), accountType: (document.querySelector('[name=accountType]:checked') || {}).value,
         trades, zip: v('jZip'), phone: v('jPhone'), email: v('jEmail'), language: v('jLang'),
         hasProfilePhoto: $('jPhoto').files.length > 0,
