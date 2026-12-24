@@ -204,6 +204,13 @@ function jobPicHTML(id){
   return `<div class="job-pic"><img src="/img/trades/${slug}-480.webp" alt="${esc(alt)}" width="480" height="360"><div><b>${esc(tradeName(id))}</b><span>${esc(blurb)}</span><a href="/services/${slug}">What this covers</a><small>AI-generated illustration</small></div></div>`;
 }
 
+/* A phone or email stamp shows only once that worker has actually verified it
+   (phoneVerifiedAt / emailVerifiedAt in the database). Example profiles have none. */
+function verifiedStamps(p){
+  return (p.phoneVerified ? `<span class="chip">${ICON_CHECK}Phone verified</span>` : '')
+    + (p.emailVerified ? `<span class="chip">${ICON_CHECK}Email verified</span>` : '');
+}
+
 function tradeOptions(selected, withBlank, onlyCat){
   const opt = ([id, n]) => `<option value="${id}"${id === selected ? ' selected' : ''}>${esc(n)}</option>`;
   const groups = CATEGORIES.filter(([c]) => !onlyCat || c === onlyCat).map(([c, cn]) =>
@@ -221,7 +228,7 @@ function cardHTML(p){
       <h3>${esc(p.name)} <span class="example">Example profile</span></h3></div>
       <p class="meta">${esc(tradeName(p.trade))} • ${esc(p.area)}${p.kind === 'company' ? ' • Company' : ''}</p>
       ${p.extras.length ? `<p class="also">Also: ${p.extras.map(t => esc(tradeName(t))).join(', ')}</p>` : ''}
-      <div class="chips">${p.idv ? `<span class="chip chip-v">${ICON_CHECK}ID verified</span>` : ''}${p.lic ? `<span class="chip chip-v">${ICON_CHECK}Licensed</span>` : ''}<span class="chip">${ICON_CHECK}Phone verified</span><span class="chip">${ICON_CHECK}Email verified</span>${p.free ? '<span class="chip chip-o">Free today</span>' : ''}${p.ba && p.ba.length ? '<span class="chip chip-ba">Before &amp; after</span>' : ''}${p.pano && p.pano.length ? '<span class="chip chip-ba">360° view</span>' : ''}</div>
+      <div class="chips">${p.idv ? `<span class="chip chip-v">${ICON_CHECK}ID verified</span>` : ''}${p.lic ? `<span class="chip chip-v">${ICON_CHECK}Licensed</span>` : ''}${verifiedStamps(p)}${p.free ? '<span class="chip chip-o">Free today</span>' : ''}${p.ba && p.ba.length ? '<span class="chip chip-ba">Before &amp; after</span>' : ''}${p.pano && p.pano.length ? '<span class="chip chip-ba">360° view</span>' : ''}</div>
       <p class="new">New: no reviews yet</p>
       <p class="bio">${esc(p.bio)}</p>
     </div>
@@ -477,6 +484,7 @@ const pages = {
     $('pBio').textContent = p.bio;
     $('pMain').textContent = tradeName(p.trade);
     $('pIdv').hidden = !p.idv; $('pLic').hidden = !p.lic;
+    $('pContact').innerHTML = verifiedStamps(p);
     $('pAvatar').textContent = p.name.split(' ').map(w => w[0]).join('').slice(0, 2);
     $('pHidden').hidden = p.photo;
     $('pExtras').textContent = p.extras.length ? p.extras.map(tradeName).join(', ') : 'None listed';
