@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import { trades, tradeGroups, tradeName, type Trade } from "@/lib/trades";
 import { joinLocales, localeMeta, type JoinDict, type JoinLocale } from "@/lib/i18n/join";
+import { TradePhotos, emptyPhotos, photoRows, type TradePhotoState } from "@/components/TradePhotos";
 
 type Pricing = {
   yearsExperience: string;
@@ -36,6 +37,7 @@ export function WorkerSignupForm({ locale, dict }: { locale: JoinLocale; dict: J
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
   const [selected, setSelected] = useState<Record<string, Pricing>>({});
+  const [photos, setPhotos] = useState<Record<string, TradePhotoState>>({});
   const [customTalent, setCustomTalent] = useState("");
   const [query, setQuery] = useState("");
   const [zipcode, setZipcode] = useState("");
@@ -114,6 +116,7 @@ export function WorkerSignupForm({ locale, dict }: { locale: JoinLocale; dict: J
           agreeIndependent,
           agreeTerms,
           source,
+          photos: selectedTrades.flatMap((tr) => photoRows(tr.slug, photos[tr.slug])),
           trades: selectedTrades.map((tr) => {
             const p = selected[tr.slug];
             return {
@@ -295,6 +298,12 @@ export function WorkerSignupForm({ locale, dict }: { locale: JoinLocale; dict: J
                         />
                       )}
                     </div>
+                    <TradePhotos
+                      slug={tr.slug}
+                      locale={locale}
+                      value={photos[tr.slug] ?? emptyPhotos()}
+                      onChange={(v) => setPhotos((prev) => ({ ...prev, [tr.slug]: v }))}
+                    />
                   </div>
                 );
               })}

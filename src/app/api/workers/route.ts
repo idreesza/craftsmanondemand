@@ -28,6 +28,19 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "invalid", issues: { trades: ["Unknown skill"] } }, { status: 422 });
   }
 
+  // Photos: only for trades the worker picked; per trade up to 2 regular, or one before + after pair.
+  const picked = new Set(data.trades.map((tr) => tr.slug));
+  const photos = (data.photos || []).filter((ph) => picked.has(ph.tradeSlug));
+  for (const slug of picked) {
+    const mine = photos.filter((ph) => ph.tradeSlug === slug);
+    const reg = mine.filter((ph) => ph.kind === "REGULAR").length;
+    const before = mine.filter((ph) => ph.kind === "BEFORE").length;
+    const after = mine.filter((ph) => ph.kind === "AFTER").length;
+    if (reg > 2 || before > 1 || after > 1 || before !== after || (reg > 0 && before > 0)) {
+      return NextResponse.json({ error: "invalid", issues: { photos: ["Too many photos for one trade"] } }, { status: 422 });
+    }
+  }
+
   const phone = data.phone.replace(/^\+?1?(\d{10})$/, "+1$1");
   const now = new Date();
   const freeUntil = new Date(now);
@@ -47,6 +60,9 @@ export async function POST(req: NextRequest) {
         agreedIndependentAt: now,
         agreedTermsAt: now,
         source: data.source || null,
+        photos: photos.length
+          ? { create: photos.map((ph, i) => ({ tradeSlug: ph.tradeSlug, kind: ph.kind, url: ph.url, position: i })) }
+          : undefined,
         trades: {
           create: data.trades.map((tr) => ({
             tradeSlug: tr.slug,
@@ -65,6 +81,7 @@ export async function POST(req: NextRequest) {
       `<p><strong>${escapeHtml(data.fullName)}</strong> — ${escapeHtml(data.email)} / ${escapeHtml(phone)}</p>
        <p><strong>ZIP:</strong> ${data.zipcode} · ${data.radiusMiles} mi · ${escapeHtml(data.locale)}</p>
        <p><strong>Main trade:</strong> ${data.trades[0] ? escapeHtml(data.trades[0].slug) : "—"}</p>
+       <p><strong>Work photos:</strong> ${photos.length}</p>
        <p><strong>Extra trades:</strong> ${data.trades.slice(1).map((tr) => escapeHtml(tr.slug)).join(", ") || "—"}</p>
        ${data.customTalent ? `<p><strong>Custom talent:</strong> ${escapeHtml(data.customTalent)}</p>` : ""}`
     );

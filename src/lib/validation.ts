@@ -70,6 +70,28 @@ export const workerSignupSchema = z
     agreeIndependent: z.literal(true),
     agreeTerms: z.literal(true),
     source: z.string().max(60).optional(),
+    // Work photos already uploaded to Vercel Blob (see /api/photos/upload)
+    photos: z
+      .array(
+        z.object({
+          tradeSlug: z.string().min(1).max(60),
+          kind: z.enum(["REGULAR", "BEFORE", "AFTER"]),
+          url: z
+            .string()
+            .url()
+            .max(500)
+            .refine((u) => {
+              try {
+                const h = new URL(u);
+                return h.protocol === "https:" && h.hostname.endsWith(".public.blob.vercel-storage.com");
+              } catch {
+                return false;
+              }
+            }, "Bad photo link"),
+        })
+      )
+      .max(20)
+      .optional(),
   })
   .refine((v) => v.trades.length > 0 || (v.customTalent && v.customTalent.length > 2), {
     message: "Pick at least one skill or describe your own",

@@ -100,8 +100,30 @@ model Worker {
   createdAt              DateTime      @default(now())
   updatedAt              DateTime      @updatedAt
   trades                 WorkerTrade[]
+  photos                 WorkerPhoto[]
 
   @@index([zipcode])
+}
+
+enum WorkerPhotoKind {
+  REGULAR
+  BEFORE
+  AFTER
+}
+
+// Work photos a worker uploads at signup, stored in Vercel Blob ("crafty-work-photos").
+// A BEFORE and an AFTER photo for the same trade show as a before-and-after slider.
+model WorkerPhoto {
+  id        String          @id @default(cuid())
+  workerId  String
+  worker    Worker          @relation(fields: [workerId], references: [id], onDelete: Cascade)
+  tradeSlug String
+  kind      WorkerPhotoKind @default(REGULAR)
+  url       String
+  position  Int             @default(0)
+  createdAt DateTime        @default(now())
+
+  @@index([workerId])
 }
 
 model WorkerTrade {
