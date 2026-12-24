@@ -124,7 +124,7 @@ export function TradePhotos({
                 const files = [...(e.target.files || [])].slice(0, 2 - value.regular.length);
                 e.target.value = "";
                 run(async () => {
-                  const urls = [];
+                  const urls: string[] = [];
                   for (const f of files) urls.push(await send(f, slug));
                   onChange({ ...value, regular: [...value.regular, ...urls].slice(0, 2) });
                 });
@@ -177,14 +177,16 @@ export function TradePhotos({
   );
 }
 
+export type PhotoRow = { tradeSlug: string; kind: "REGULAR" | "BEFORE" | "AFTER"; url: string };
+
 /** Flattens the form state into the rows the signup API saves. */
-export function photoRows(slug: string, v: TradePhotoState | undefined) {
+export function photoRows(slug: string, v: TradePhotoState | undefined): PhotoRow[] {
   if (!v) return [];
-  if (v.style === "regular") return v.regular.map((url) => ({ tradeSlug: slug, kind: "REGULAR" as const, url }));
-  const rows = [];
+  if (v.style === "regular") return v.regular.map((url): PhotoRow => ({ tradeSlug: slug, kind: "REGULAR", url }));
+  const rows: PhotoRow[] = [];
   if (v.before && v.after) {
-    rows.push({ tradeSlug: slug, kind: "BEFORE" as const, url: v.before });
-    rows.push({ tradeSlug: slug, kind: "AFTER" as const, url: v.after });
+    rows.push({ tradeSlug: slug, kind: "BEFORE", url: v.before });
+    rows.push({ tradeSlug: slug, kind: "AFTER", url: v.after });
   }
   return rows;
 }
