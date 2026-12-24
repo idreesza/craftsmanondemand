@@ -763,17 +763,6 @@ const pages = {
     tabs.forEach(t => t.addEventListener('click', () => show(t.dataset.aud)));
     show(location.hash === '#homeowners' ? 'home' : 'worker');
 
-    // I'm free today switch (preview)
-    const sw = $('freeSwitch');
-    sw.addEventListener('click', () => {
-      const on = sw.getAttribute('aria-checked') !== 'true';
-      sw.setAttribute('aria-checked', on);
-      const st = document.querySelector('.sw-state'); if (st) st.textContent = on ? 'ON' : 'OFF';
-      $('freeNote').textContent = on
-        ? 'You show as free today. Homeowners nearby can see you’re available.'
-        : 'You’re off today. Homeowners can still see your profile.';
-    });
-
     // Trades + example cards
     const cards = $('cards');
     const draw = c => {
@@ -909,6 +898,21 @@ const pages = {
     $('pLangs').textContent = p.langs.join(', ');
     $('pFree').textContent = p.free ? 'Free today' : 'Not marked free today';
     $('pFree').className = p.free ? 'chip chip-o' : 'chip chip-off';
+    // Availability: a simple dropdown the worker sets on their own profile. Homeowners only see the tag.
+    const av = $('pAvail');
+    if (av) {
+      const LABELS = {today:'Free today', week:'Free this week', busy:'Busy today', away:'Away for now'};
+      av.value = p.free ? 'today' : 'busy';
+      const show = () => {
+        const v = av.value;
+        $('pFree').textContent = LABELS[v];
+        $('pFree').className = (v === 'today' || v === 'week') ? 'chip chip-o' : 'chip chip-off';
+        $('pAvailNote').textContent = (v === 'today' || v === 'week')
+          ? 'Homeowners nearby see that you’re available.'
+          : 'Homeowners can still see your profile and send you requests for later.';
+      };
+      av.addEventListener('change', show); show();
+    }
     $('pReq').href = '/request?' + new URLSearchParams({pro: p.id, trade: p.trade});
     $('pMore').href = '/find?trade=' + p.trade;
     $('pMore').textContent = `See more ${tradeName(p.trade)} pros`;
