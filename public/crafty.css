@@ -378,3 +378,13 @@ body{background:var(--bg)}
   .hero{grid-template-columns:1fr 1.05fr;align-items:center;gap:36px}
   .panels{grid-template-columns:1.35fr 1fr 1fr}
 }
+/* photo shapes: rounded, soft edges, overlapping so they blend */
+.collage.blobs .blob{border-radius:0;-webkit-mask-image:radial-gradient(closest-side,#000 70%,transparent 100%);mask-image:radial-gradient(closest-side,#000 70%,transparent 100%)}
+.collage.blobs .blob-1{left:-2%;top:0;width:68%;height:92%}
+.collage.blobs .blob-2{right:-2%;top:-4%;width:58%;height:58%}
+.collage.blobs .blob-3{right:-2%;bottom:-4%;width:64%;height:62%}
+.collage.blobs .blob span{font-size:12px}
+.collage.blobs .blob-1 span{margin:0 0 14% 14%}
+.collage.blobs .blob-2 span{margin:0 14% 18% auto}
+.collage.blobs .blob-3 span{margin:0 14% 16% auto}
+.hero-btns .btn-lg{white-space:nowrap}
