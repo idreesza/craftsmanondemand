@@ -78,3 +78,12 @@
 - Never add FAQPage schema
 - Always verify live after every push
 - No city sub-pages until real craftsman data exists
+
+## 2026-12-23 — Full SEO pass (branch seo-trade-city-pages)
+- Added /services/<trade> (59) with an AI-made picture, jobs list, tips, Texas licensing note, visible FAQ, Service and Breadcrumb JSON-LD.
+- Added /locations for DFW, Greater Austin and Greater Houston plus 49 cities. Owner asked for these, so this replaces the earlier
+  "no city pages yet" rule. Each city has its own copy; if Search Console reports them as thin or not indexed, trim or noindex.
+- Keywords and volumes: docs/seo-keywords.csv (US monthly figures from Google Ads data; blank means not measured).
+- Fixed: llms.txt and /how-it-works described bidding, background checks and a $50 fee that do not exist; blog said the plumbing
+  board was absorbed by TDLR; robots blocked every URL with a query string; homepage had FAQPage and SearchAction markup.
+- Removed old pages with 308 redirects (see next.config.ts).

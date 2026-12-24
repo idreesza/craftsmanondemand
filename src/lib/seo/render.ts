@@ -1,0 +1,279 @@
+// Renders the SEO pages as complete HTML documents in the Crafty design (public/crafty.css).
+import { site } from "@/lib/site";
+import { tradePages, tradeById, type TradePage } from "./trades";
+import { cities, metros, metroIntro, type City, type Metro } from "./cities";
+
+export const CATS: [string, string][] = [
+  ["home", "Home & building"], ["outdoor", "Outdoor & yard"], ["cleaning", "Cleaning"], ["moving", "Moving & hauling"],
+  ["auto", "Auto"], ["electronics", "Electronics & tech"], ["creative", "Art & creative"], ["events", "Events & personal care"], ["pets", "Pets"],
+];
+
+const esc = (s: string) =>
+  s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+const AI_NOTE = "AI-generated illustration, not a real job or a Crafty member";
+
+export const headline = (t: TradePage) => t.h1.replace(/ (near you|for hire)$/, "");
+export const img = (t: TradePage, size: "" | "-480" = "") => `/img/trades/${t.slug}${size}.webp`;
+
+const abs = (path: string) => `${site.domain}${path}`;
+const ld = (data: unknown) => `<script type="application/ld+json">${JSON.stringify(data).replace(/</g, "\\u003c")}</script>`;
+const crumbs = (items: [string, string][]) => ({
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  itemListElement: items.map(([name, path], i) => ({ "@type": "ListItem", position: i + 1, name, item: abs(path) })),
+});
+const crumbNav = (items: [string, string][]) =>
+  `<nav class="crumbs" aria-label="Breadcrumb">${items
+    .map(([n, p], i) => (i === items.length - 1 ? `<span aria-current="page">${esc(n)}</span>` : `<a href="${p}">${esc(n)}</a>`))
+    .join(" <span aria-hidden=\"true\">›</span> ")}</nav>`;
+
+const LOGO = `<svg aria-hidden="true" viewBox="0 0 40 40" width="38" height="38"><path d="M5 19 20 6l15 13" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M10 17v17h20V17" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linejoin="round"/><circle cx="20" cy="21" r="3.6" fill="currentColor"/><path d="M13.5 34c0-5 3-7.5 6.5-7.5s6.5 2.5 6.5 7.5" fill="currentColor"/></svg>`;
+
+function page(o: { path: string; title: string; description: string; image?: string; jsonLd: unknown[]; body: string }) {
+  const url = abs(o.path);
+  const image = abs(o.image ?? "/img/trades/handyman.webp");
+  return new Response(
+    `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${esc(o.title)}</title>
+<meta name="description" content="${esc(o.description)}">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<link rel="canonical" href="${url}">
+<meta property="og:url" content="${url}">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Crafty by CraftsmanOnDemand">
+<meta property="og:title" content="${esc(o.title)}">
+<meta property="og:description" content="${esc(o.description)}">
+<meta property="og:image" content="${image}">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&family=Fraunces:opsz,wght@9..144,600;9..144,700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/crafty.css">
+${o.jsonLd.map(ld).join("\n")}
+</head>
+<body data-page="seo">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="wrap top-in">
+    <a class="logo" href="/" aria-label="Crafty by CraftsmanOnDemand, home">${LOGO}<span class="brand"><span>Craft<b>y</b></span><small>by CraftsmanOnDemand</small></span></a>
+    <nav class="nav" aria-label="Main"><a href="/find">Find a pro</a><a href="/services">Services</a><a href="/request">Request a job</a><a href="/#workers">For workers</a></nav>
+    <a class="btn btn-orange btn-sm" href="/join">Create Free Profile <span aria-hidden="true">→</span></a>
+  </div>
+</header>
+<main id="main">
+${o.body}
+</main>
+<footer class="foot">
+  <div class="wrap foot-in">
+    <p class="logo small"><span class="brand"><span>Craft<b>y</b></span><small>by CraftsmanOnDemand</small></span></p>
+    <nav aria-label="Footer">
+      <a href="/find">Find a pro</a><a href="/services">All services</a><a href="/locations">Cities</a><a href="/request">Request a job</a><a href="/join">Join as a worker</a><a href="/how-it-works">How it works</a><a href="/blog">Blog</a><a href="/terms">Terms</a><a href="/privacy">Privacy</a>
+    </nav>
+    <p class="copy">Crafty is the short name for CraftsmanOnDemand (craftsmanondemand.com), a Kaffo Technologies company.</p>
+  </div>
+</footer>
+</body>
+</html>`,
+    { headers: { "content-type": "text/html; charset=utf-8" } },
+  );
+}
+
+const card = (t: TradePage, label = t.name) =>
+  `<a class="tcard" href="/services/${t.slug}"><img src="${img(t, "-480")}" alt="${esc(t.alt)}" width="480" height="360" loading="lazy" decoding="async"><b>${esc(label)}</b><span>${esc(t.blurb)}</span></a>`;
+const grid = (items: string[]) => `<div class="tgrid">${items.join("")}</div>`;
+const chips = (links: [string, string][]) =>
+  `<ul class="linkchips">${links.map(([n, p]) => `<li><a href="${p}">${esc(n)}</a></li>`).join("")}</ul>`;
+const faqHtml = (faq: [string, string][]) =>
+  `<section class="wrap faq" aria-labelledby="faq-h"><h2 id="faq-h">Questions</h2>${faq
+    .map(([q, a]) => `<details><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`)
+    .join("")}</section>`;
+const PROVIDER = { "@type": "Organization", name: "Crafty", alternateName: "CraftsmanOnDemand", url: abs("/") };
+const EXAMPLES = `Profiles on Crafty are examples until real workers join.`;
+
+// ---------- /services/<slug> ----------
+export function tradePage(t: TradePage) {
+  const h = headline(t);
+  const path = `/services/${t.slug}`;
+  const title = `${h} in Dallas–Fort Worth, TX | Crafty`;
+  const description = `${t.blurb} Request ${t.one} in Dallas–Fort Worth, or list your own skill with a free profile and no lead fees.`;
+  const trail: [string, string][] = [["Home", "/"], ["Services", "/services"], [h, path]];
+  const body = `<div class="wrap">${crumbNav(trail)}</div>
+<section class="wrap shero">
+  <div>
+    <h1 class="serif">${esc(h)} in Dallas–Fort Worth</h1>
+    <p class="lead">${esc(t.intro)}</p>
+    <div class="hero-btns">
+      <a class="btn btn-orange btn-lg" href="/request?trade=${t.id}">Request ${esc(t.one)}</a>
+      <a class="btn btn-ghost btn-lg" href="/find?trade=${t.id}">See profiles</a>
+    </div>
+    <p class="fine">Opening for homeowners in Dallas–Fort Worth first. ${EXAMPLES}</p>
+  </div>
+  <figure class="sfig"><img src="${img(t)}" alt="${esc(t.alt)}" width="960" height="720" fetchpriority="high"><figcaption>${AI_NOTE}</figcaption></figure>
+</section>
+<section class="wrap sblock">
+  <div class="panel"><h2 class="serif">What ${esc(t.many)} do</h2><ul class="dots">${t.jobs.map((j) => `<li>${esc(j)}</li>`).join("")}</ul></div>
+  <div class="panel"><h2 class="serif">Before you hire ${esc(t.one)}</h2><p>${esc(t.tip)}</p>${
+    t.license ? `<h3>Texas licensing</h3><p>${esc(t.license)}</p>` : ""
+  }<h3>How it works on Crafty</h3><p>Describe the job with a photo, compare profiles by work photos and area, then talk to the pro directly.</p></div>
+</section>
+<section class="wrap sband">
+  <h2 class="serif">Are you ${esc(t.one)}? Get ${esc(t.name.toLowerCase())} jobs near you</h2>
+  <p>Create a free profile, add photos of your work and set the days you are free. No lead fees, and early workers get 6 months free.</p>
+  <a class="btn btn-green" href="/join">Create Free Profile <span aria-hidden="true">→</span></a>
+</section>
+${faqHtml(t.faq)}
+<section class="wrap slist">
+  <h2 class="serif">${esc(cap(t.many))} by city</h2>
+  ${chips([...metros.map((m) => [m.name, `/locations/${m.slug}`] as [string, string]), ...cities.map((c) => [c.name, `/locations/${c.slug}`] as [string, string])])}
+  <h2 class="serif">Related services</h2>
+  ${grid(t.related.map(tradeById).filter((x): x is TradePage => !!x).map((x) => card(x)))}
+</section>`;
+  return page({
+    path, title, description, image: img(t), body,
+    jsonLd: [
+      {
+        "@context": "https://schema.org", "@type": "Service", name: `${h} in Dallas–Fort Worth`, serviceType: t.name,
+        description: t.blurb, url: abs(path), image: abs(img(t)), provider: PROVIDER,
+        areaServed: { "@type": "AdministrativeArea", name: "Dallas–Fort Worth, TX" },
+      },
+      crumbs(trail),
+    ],
+  });
+}
+
+// ---------- /services ----------
+export function servicesHub() {
+  const title = "Home and local services in Dallas–Fort Worth | Crafty";
+  const description = `${tradePages.length} kinds of skilled work, from handyman and plumbing to movers, mobile mechanics and pet grooming. See what each one covers.`;
+  const trail: [string, string][] = [["Home", "/"], ["Services", "/services"]];
+  const body = `<div class="wrap">${crumbNav(trail)}</div>
+<section class="wrap page-head"><h1 class="serif">Home and local services in Dallas–Fort Worth</h1>
+<p class="sub">${esc(description)} Pictures are AI-generated illustrations.</p>
+${chips(CATS.map(([id, n]) => [n, `#${id}`]))}</section>
+${CATS.map(([id, n]) => `<section class="wrap slist" id="${id}"><h2 class="serif">${esc(n)}</h2>${grid(tradePages.filter((t) => t.cat === id).map((t) => card(t)))}</section>`).join("")}
+<section class="wrap sband"><h2 class="serif">Don’t see your skill?</h2><p>Workers with any real skill can create a free profile.</p><a class="btn btn-green" href="/join">Create Free Profile <span aria-hidden="true">→</span></a></section>`;
+  return page({
+    path: "/services", title, description, body,
+    jsonLd: [
+      {
+        "@context": "https://schema.org", "@type": "ItemList", name: title,
+        itemListElement: tradePages.map((t, i) => ({ "@type": "ListItem", position: i + 1, name: t.name, url: abs(`/services/${t.slug}`) })),
+      },
+      crumbs(trail),
+    ],
+  });
+}
+
+// ---------- /locations ----------
+export function locationsHub() {
+  const title = "Cities we serve in DFW, Austin and Houston | Crafty";
+  const description = "Find local pros and worker profiles by city across Dallas–Fort Worth, Greater Austin and Greater Houston.";
+  const trail: [string, string][] = [["Home", "/"], ["Cities", "/locations"]];
+  const body = `<div class="wrap">${crumbNav(trail)}</div>
+<section class="wrap page-head"><h1 class="serif">Cities in Dallas–Fort Worth, Austin and Houston</h1>
+<p class="sub">Homeowner matching opens in Dallas–Fort Worth first. Workers in every city listed can create a free profile now.</p></section>
+${metros
+  .map(
+    (m) => `<section class="wrap slist"><h2 class="serif"><a href="/locations/${m.slug}">${esc(m.name)}</a></h2>${chips(
+      cities.filter((c) => c.metro === m.slug).map((c) => [c.name, `/locations/${c.slug}`]),
+    )}</section>`,
+  )
+  .join("")}`;
+  return page({ path: "/locations", title, description, body, jsonLd: [crumbs(trail)] });
+}
+
+const allByCategory = () =>
+  CATS.map(([id, n]) => `<h3>${esc(n)}</h3>${chips(tradePages.filter((t) => t.cat === id).map((t) => [t.name, `/services/${t.slug}`]))}`).join("");
+
+// ---------- /locations/<metro> ----------
+const METRO_POPULAR: Record<string, string> = {
+  "dallas-fort-worth": "handyman plumbing electrical hvac roofing painting moving cleaning",
+  "austin-area": "handyman moving cleaning hvac landscaping painting fence pressure-washing",
+  "houston-area": "hvac handyman roofing pressure-washing plumbing electrical moving tree",
+};
+
+export function metroPage(m: Metro) {
+  const path = `/locations/${m.slug}`;
+  const h1 = `Handyman and home services in ${m.name}`;
+  const title = `Home services and local pros in ${m.name}, TX | Crafty`;
+  const description = `Handyman, plumber, electrician, movers and more across ${m.name}. ${m.open ? "Request a job" : "Join the list"} or create a free worker profile.`;
+  const trail: [string, string][] = [["Home", "/"], ["Cities", "/locations"], [m.name, path]];
+  const [first, second] = metroIntro[m.slug];
+  const popular = METRO_POPULAR[m.slug].split(" ").map(tradeById).filter((x): x is TradePage => !!x);
+  const body = `<div class="wrap">${crumbNav(trail)}</div>
+<section class="wrap page-head"><h1 class="serif">${esc(h1)}</h1><p class="lead">${esc(first)}</p><p class="lead">${esc(second)}</p>
+<div class="hero-btns"><a class="btn btn-orange btn-lg" href="/request">Request a job</a><a class="btn btn-ghost btn-lg" href="/join">Join as a worker</a></div></section>
+<section class="wrap slist"><h2 class="serif">Popular services in the ${esc(m.short)}</h2>${grid(popular.map((t) => card(t)))}
+<p class="fine">Pictures are AI-generated illustrations.</p></section>
+<section class="wrap slist"><h2 class="serif">Cities</h2>${chips(cities.filter((c) => c.metro === m.slug).map((c) => [c.name, `/locations/${c.slug}`]))}
+<h2 class="serif">All services</h2>${allByCategory()}</section>`;
+  return page({ path, title, description, image: img(popular[0]), body, jsonLd: [crumbs(trail)] });
+}
+
+// ---------- /locations/<city> ----------
+export function cityPage(c: City) {
+  const m = metros.find((x) => x.slug === c.metro)!;
+  const path = `/locations/${c.slug}`;
+  const title = `Handyman and home services in ${c.name}, TX | Crafty`;
+  const popular = c.popular.map(tradeById).filter((x): x is TradePage => !!x);
+  const names = popular.slice(0, 3).map((t) => t.name.toLowerCase()).join(", ");
+  const description = `Local help in ${c.name}, TX: ${names} and more. ${m.open ? "Request a job" : "Join the list"}, or create a free worker profile with no lead fees.`;
+  const trail: [string, string][] = [["Home", "/"], ["Cities", "/locations"], [m.name, `/locations/${m.slug}`], [c.name, path]];
+  const faq: [string, string][] = [
+    [
+      `Can I hire a pro in ${c.name} through Crafty?`,
+      m.open
+        ? `Crafty is opening for homeowners in Dallas–Fort Worth first, including ${c.name}. Send a job request and describe what you need. ${EXAMPLES}`
+        : `Homeowner matching opens in Dallas–Fort Worth first. A request from ${c.name} puts you on the list and shows us which trades to open next.`,
+    ],
+    [`I work in ${c.name}. How do I get jobs?`, "Create a free profile with your trade, ZIP code and photos of your work. There are no lead fees, and early workers get 6 months free."],
+  ];
+  const body = `<div class="wrap">${crumbNav(trail)}</div>
+<section class="wrap page-head"><h1 class="serif">Handyman and home services in ${esc(c.name)}, TX</h1>
+<p class="lead">${esc(c.intro)}</p><p class="lead">${esc(c.local)}</p>
+<div class="hero-btns"><a class="btn btn-orange btn-lg" href="/request">Request a job in ${esc(c.name)}</a><a class="btn btn-ghost btn-lg" href="/join">Join as a worker</a></div>
+<p class="fine">${esc(c.name)} is in ${esc(c.county)}, part of ${esc(m.name)}.</p></section>
+<section class="wrap slist"><h2 class="serif">Often needed in ${esc(c.name)}</h2>${grid(popular.map((t) => card(t, `${headline(t)} in ${c.name}`)))}
+<p class="fine">Pictures are AI-generated illustrations.</p></section>
+<section class="wrap slist"><h2 class="serif">All services</h2>${allByCategory()}
+<h2 class="serif">Other cities in the ${esc(m.short)}</h2>${chips(cities.filter((x) => x.metro === c.metro && x.slug !== c.slug).map((x) => [x.name, `/locations/${x.slug}`]))}</section>
+${faqHtml(faq)}`;
+  return page({
+    path, title, description, image: img(popular[0]), body,
+    jsonLd: [
+      {
+        "@context": "https://schema.org", "@type": "Service", name: `Home services in ${c.name}, TX`, url: abs(path), provider: PROVIDER,
+        areaServed: { "@type": "City", name: c.name, containedInPlace: { "@type": "State", name: "Texas" } },
+      },
+      crumbs(trail),
+    ],
+  });
+}
+
+// ---------- /how-it-works ----------
+export function howItWorks() {
+  const trail: [string, string][] = [["Home", "/"], ["How it works", "/how-it-works"]];
+  const step = (n: string, d: string) => `<li><b>${n}</b><span>${d}</span></li>`;
+  const body = `<div class="wrap">${crumbNav(trail)}</div>
+<section class="wrap page-head"><h1 class="serif">How Crafty works in Dallas–Fort Worth</h1>
+<p class="lead">Crafty connects homeowners with skilled workers, who talk to each other directly. ${EXAMPLES}</p></section>
+<section class="wrap sblock">
+  <div class="panel"><h2 class="serif">If you need a pro</h2><ol class="steps">${step("Describe the job", "A few words and a photo if you have one.")}${step("Compare pros", "Look at work photos, trade and area.")}${step("Talk directly", "Agree on the price and the time with the pro.")}</ol><a class="btn btn-orange" href="/request">Request a job</a></div>
+  <div class="panel"><h2 class="serif">If you have a skill</h2><ol class="steps">${step("Create a free profile", "Your trades, where you work and photos.")}${step("Set your availability", "Say which days you are free.")}${step("Get contacted", "No lead fees. Early workers get 6 months free; Crafty takes 5% only on jobs completed through the app.")}</ol><a class="btn btn-green" href="/join">Create Free Profile</a></div>
+</section>
+${faqHtml([
+  ["Does Crafty check licenses?", "Not yet. For plumbing, electrical, AC, locksmith, towing and other licensed work, ask to see the license and look it up on the state agency’s website."],
+  ["What does it cost a homeowner to request a job?", "Sending a request is free. You agree on the price of the work with the pro."],
+])}`;
+  return page({
+    path: "/how-it-works",
+    title: "How Crafty works for homeowners and workers | Crafty",
+    description: "Describe a job, compare work photos and talk to a local pro directly. Workers create a free profile with no lead fees.",
+    body, jsonLd: [crumbs(trail)],
+  });
+}

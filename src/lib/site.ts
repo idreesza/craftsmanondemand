@@ -1,19 +1,17 @@
 export const site = {
   name: "CraftsmanOnDemand",
   shortName: "Crafty",
-  tagline: "DFW's portfolio-first marketplace for verified craftsmen",
+  tagline: "Local skilled workers in Dallas-Fort Worth",
   domain: "https://craftsmanondemand.com",
   region: "Dallas-Fort Worth Metroplex",
   regionShort: "DFW",
-  destinationFee: 50,
-  platformFee: 5,
   supportEmail: "hello@craftsmanondemand.com",
 };
 
 export const primaryNav = [
   { href: "/find", label: "Find a Pro" },
-  { href: "/dfw", label: "DFW Service Area" },
   { href: "/services", label: "Services" },
+  { href: "/locations", label: "Cities" },
   { href: "/how-it-works", label: "How It Works" },
   { href: "/blog", label: "Blog" },
 ];

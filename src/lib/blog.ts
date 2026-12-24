@@ -54,7 +54,7 @@ export const blogPosts: BlogPost[] = [
       {
         heading: "Why bids vary more than you'd expect",
         paragraphs: [
-          "Drywall is one of the categories where bid spread tends to be widest, because two craftsmen can look at the same hole and have very different ideas about how many coats it needs or whether texture matching is worth the extra time. That's exactly why comparing more than one quote matters here — and why we show you each craftsman's rating, verification status, and price side by side rather than auto-assigning the first available pro.",
+          "Drywall is one of the categories where bid spread tends to be widest, because two craftsmen can look at the same hole and have very different ideas about how many coats it needs or whether texture matching is worth the extra time. That's exactly why comparing more than one quote matters here — so look at each worker's photos of past repairs, not only the price.",
         ],
       },
     ],
@@ -80,20 +80,20 @@ export const blogPosts: BlogPost[] = [
     datePublished: "2026-06-19",
     readTime: "5 min read",
     tldr:
-      "Texas has no general statewide handyman license — most repair, painting, and assembly work doesn't require one. But electrical, plumbing, HVAC, and a handful of other trades are licensed at the state level through TDLR, with real penalties for unlicensed work. Cities also layer on their own permit rules for things like structural changes. The practical upshot: know which part of your job is regulated before you hire.",
+      "Texas has no general statewide handyman license — most repair, painting, and assembly work doesn't require one. But electrical and HVAC work (licensed through TDLR), plumbing (licensed by the Texas State Board of Plumbing Examiners) and a handful of other trades are regulated by the state. Cities also layer on their own permit rules for things like structural changes. The practical upshot: know which part of your job is regulated before you hire.",
     sections: [
       {
         heading: "The short version",
         paragraphs: [
           "Texas doesn't issue a general 'handyman license.' If someone is patching drywall, painting, assembling furniture, or doing general small repairs, there's no state license required for that work.",
-          "What is licensed: electrical, plumbing, HVAC, fire sprinkler, irrigation, and elevator work are all regulated at the state level, mostly through the Texas Department of Licensing and Regulation (TDLR), which absorbed the old Texas State Board of Plumbing Examiners in 2019.",
+          "What is licensed: electrical, plumbing, HVAC, fire sprinkler, irrigation, and elevator work are all regulated at the state level. Electrical, HVAC and elevator work fall under the Texas Department of Licensing and Regulation (TDLR), plumbing under the Texas State Board of Plumbing Examiners, irrigation under the Texas Commission on Environmental Quality, and fire sprinklers under the State Fire Marshal.",
         ],
       },
       {
         heading: "Why this matters for a job that mixes both",
         paragraphs: [
           "Plenty of real jobs blend a licensed and unlicensed task in one visit — a classic example is drywall damage caused by a slow leak behind a wall. The drywall patch itself doesn't need a license. Fixing the leak that caused it does, if it goes beyond a simple fixture swap.",
-          "The fines for skipping the license aren't symbolic, either: unlicensed plumbing work carries a mandatory penalty per violation, and electrical or HVAC violations can run into thousands of dollars per violation, per day, on top of being a criminal misdemeanor. That risk sits with whoever did the unlicensed work — and arguably with whoever knowingly hired or routed it.",
+          "Unlicensed electrical, plumbing or HVAC work can bring state penalties, and it can cause insurance and resale problems for the homeowner.",
         ],
       },
       {
@@ -125,7 +125,7 @@ export const blogPosts: BlogPost[] = [
     datePublished: "2026-06-19",
     readTime: "5 min read",
     tldr:
-      "Compare bids on four things, not just price: verification status, rating history, what's actually included in the quote, and how the bid was produced (in-person look vs. guess from a photo). The cheapest quote that was never actually inspected in person is often the most expensive one by the time the job's done.",
+      "Compare bids on four things, not just price: license status, photos of past work, what's actually included in the quote, and how the bid was produced (in-person look vs. guess from a photo). The cheapest quote that was never actually inspected in person is often the most expensive one by the time the job's done.",
     sections: [
       {
         heading: "Price is the easiest thing to compare, and the least reliable one alone",
@@ -139,23 +139,23 @@ export const blogPosts: BlogPost[] = [
         list: [
           "Was the quote based on an in-person look, or a guess from your written description and photos?",
           "Does the price include materials, or is it labor-only?",
-          "Is the craftsman verified — and what does that verification actually cover (identity and background check, not necessarily a trade license for licensed work)?",
-          "What does their rating history actually say — one job with five stars is a different signal than fifty",
+          "Does the job need a state license, and have you looked the license number up yourself?",
+          "Do their photos show jobs like yours?",
           "Is there a clear plan if the scope turns out to be bigger than expected once they're on site?",
         ],
       },
       {
-        heading: "Why a destination fee changes the incentives",
+        heading: "Ask for an in-person look on bigger jobs",
         paragraphs: [
-          "A lot of marketplaces let craftsmen bid blind from a written description, which rewards whoever's fastest to respond rather than whoever's most accurate. A small destination fee — paid before the in-person visit and refunded if you don't accept any quote — filters out guesses and gets you a quote based on someone actually looking at the job, while protecting you if it doesn't work out.",
+          "A quote from a written description rewards whoever answers fastest, not whoever is most accurate. For anything larger than a small repair, ask the worker to see the job, or send clear photos and measurements, before you agree on a price.",
         ],
       },
     ],
     faqs: [
       {
-        question: "Should I always pick the verified craftsman over a cheaper unverified one?",
+        question: "Should I always pick the cheapest quote?",
         answer:
-          "Verification is one signal among several, not an automatic tiebreaker — but for jobs involving access to your home while you're not there, or higher-value work, it's a reasonable default to weigh heavily.",
+          "No. Price is one signal among several. For licensed work, or access to your home while you are away, check the license, insurance and references first.",
       },
     ],
   },

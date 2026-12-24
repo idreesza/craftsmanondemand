@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Container } from "./Container";
 import { site } from "@/lib/site";
-import { services } from "@/lib/services";
+import { tradePages } from "@/lib/seo/trades";
 
 export function Footer() {
   return (
@@ -10,8 +10,7 @@ export function Footer() {
         <div>
           <div className="font-display text-lg font-bold text-ink-on-deep">{site.shortName}</div>
           <p className="mt-3 max-w-xs text-sm leading-relaxed text-ink-on-deep-soft">
-            A portfolio-first marketplace connecting {site.region} homeowners with verified
-            independent craftsmen.
+            Connecting {site.region} homeowners with local skilled workers.
           </p>
         </div>
 
@@ -20,7 +19,7 @@ export function Footer() {
             Services
           </div>
           <ul className="mt-4 space-y-2 text-sm">
-            {services.slice(0, 7).map((s) => (
+            {tradePages.slice(0, 7).map((s) => (
               <li key={s.slug}>
                 <Link href={`/services/${s.slug}`} className="text-ink-on-deep-soft hover:text-ink-on-deep">
                   {s.name}
@@ -41,8 +40,8 @@ export function Footer() {
           </div>
           <ul className="mt-4 space-y-2 text-sm">
             <li>
-              <Link href="/dfw" className="text-ink-on-deep-soft hover:text-ink-on-deep">
-                DFW Service Area
+              <Link href="/locations" className="text-ink-on-deep-soft hover:text-ink-on-deep">
+                Cities
               </Link>
             </li>
             <li>
@@ -94,9 +93,8 @@ export function Footer() {
         <Container className="flex flex-col gap-2 py-6 text-xs text-ink-on-deep-soft sm:flex-row sm:items-center sm:justify-between">
           <p>© {new Date().getFullYear()} {site.name}. All rights reserved.</p>
           <p className="max-w-2xl">
-            Craftsmen on {site.shortName} are independent contractors, not employees of{" "}
-            {site.shortName}. Licensed-trade categories are gated until license verification is
-            live — see our{" "}
+            Workers on {site.shortName} are independent, not employees of {site.shortName}. {site.shortName} does not check
+            licenses yet, so ask to see one for licensed work. See our{" "}
             <Link href="/blog/permits-for-handyman-work-in-texas" className="underline hover:text-ink-on-deep">
               guide to permits and licensing in Texas
             </Link>

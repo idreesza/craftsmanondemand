@@ -122,13 +122,13 @@ export default async function BlogPostPage({
 
         <div className="mt-10 rounded-sm border border-line bg-canvas-raised p-5">
           <p className="text-sm text-ink-soft">
-            Have a job like this? Post it and compare bids from verified craftsmen.
+            Have a job like this? Describe it and we will match you with local pros as they join.
           </p>
           <Link
-            href="/get-a-quote"
+            href="/request"
             className="mt-3 inline-flex rounded-sm bg-rust px-4 py-2.5 text-sm font-semibold text-canvas hover:bg-rust-deep"
           >
-            Get a Quote
+            Request a Job
           </Link>
         </div>
       </Container>

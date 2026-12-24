@@ -1,42 +1,21 @@
 import type { MetadataRoute } from "next";
-import { services } from "@/lib/services";
 import { blogPosts } from "@/lib/blog";
 import { site } from "@/lib/site";
+import { tradePages } from "@/lib/seo/trades";
+import { cities, metros } from "@/lib/seo/cities";
+import { joinLocales } from "@/lib/i18n/join";
+
+// Bump when page content changes, so lastmod stays truthful.
+const UPDATED = new Date("2026-12-23");
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  const staticRoutes = [
-    "",
-    "/find",
-    "/request",
-    "/dfw",
-    "/how-it-works",
-    "/services",
-    "/get-a-quote",
-    "/craftsmen/apply",
-    "/join/en",
-    "/join/es",
-    "/join/zh-hans",
-    "/join/zh-hant",
-    "/join/tl",
-    "/join/vi",
-    "/join/ar",
-    "/blog",
-    "/terms",
-    "/privacy",
-  ].map((route) => ({
-    url: `${site.domain}${route}`,
-    lastModified: new Date(),
-  }));
-
-  const serviceRoutes = services.map((s) => ({
-    url: `${site.domain}/services/${s.slug}`,
-    lastModified: new Date(),
-  }));
-
-  const blogRoutes = blogPosts.map((p) => ({
-    url: `${site.domain}/blog/${p.slug}`,
-    lastModified: new Date(p.datePublished),
-  }));
-
-  return [...staticRoutes, ...serviceRoutes, ...blogRoutes];
+  const page = (route: string, lastModified = UPDATED) => ({ url: `${site.domain}${route}`, lastModified });
+  return [
+    ...["", "/find", "/request", "/services", "/locations", "/how-it-works", "/blog", "/terms", "/privacy"].map((r) => page(r)),
+    ...joinLocales.map((l) => page(`/join/${l}`)),
+    ...tradePages.map((t) => ({ ...page(`/services/${t.slug}`), images: [`${site.domain}/img/trades/${t.slug}.webp`] })),
+    ...metros.map((m) => page(`/locations/${m.slug}`)),
+    ...cities.map((c) => page(`/locations/${c.slug}`)),
+    ...blogPosts.map((p) => page(`/blog/${p.slug}`)),
+  ];
 }

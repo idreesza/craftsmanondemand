@@ -27,17 +27,14 @@ const plexMono = IBM_Plex_Mono({
 export const metadata: Metadata = {
   metadataBase: new URL(site.domain),
   title: {
-    default: `${site.name} — Verified Craftsmen in ${site.region}`,
-    template: `%s — ${site.name}`,
+    default: "Local skilled workers in Dallas-Fort Worth | Crafty",
+    template: "%s | Crafty",
   },
   description:
-    "Post a job, compare bids from verified local craftsmen, and see real portfolio work before you hire — serving the Dallas-Fort Worth Metroplex.",
+    "Find a handyman, plumber or other skilled pro in Dallas-Fort Worth, or create a free worker profile with no lead fees.",
   openGraph: {
     type: "website",
-    siteName: site.name,
-    title: `${site.name} — Verified Craftsmen in ${site.region}`,
-    description:
-      "Post a job, compare bids from verified local craftsmen, and see real portfolio work before you hire.",
+    siteName: "Crafty by CraftsmanOnDemand",
   },
 };
 

@@ -196,6 +196,14 @@ const ICON_CHECK = '<svg aria-hidden="true" viewBox="0 0 20 20"><circle cx="10" 
 const YES = '<svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m3 8.5 3 3 7-7"/></svg>';
 const NO  = '<svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke-width="2.4" stroke-linecap="round"><path d="m4 4 8 8M12 4l-8 8"/></svg>';
 
+/* Picture and short explanation of a kind of job (data from /trade-info.js). */
+function jobPicHTML(id){
+  const i = window.CRAFTY_INFO && window.CRAFTY_INFO[id];
+  if (!i) return '';
+  const [slug, blurb, alt] = i;
+  return `<div class="job-pic"><img src="/img/trades/${slug}-480.webp" alt="${esc(alt)}" width="480" height="360"><div><b>${esc(tradeName(id))}</b><span>${esc(blurb)}</span><a href="/services/${slug}">What this covers</a><small>AI-generated illustration</small></div></div>`;
+}
+
 function tradeOptions(selected, withBlank, onlyCat){
   const opt = ([id, n]) => `<option value="${id}"${id === selected ? ' selected' : ''}>${esc(n)}</option>`;
   const groups = CATEGORIES.filter(([c]) => !onlyCat || c === onlyCat).map(([c, cn]) =>
@@ -362,12 +370,14 @@ const pages = {
       const q = $('helpQ').value.trim(), out = $('helpOut');
       if (!q) { out.textContent = 'Type what’s wrong, like “garage door won’t close”.'; return; }
       out.textContent = 'Finding the right pro…';
+      $('helpPic').innerHTML = '';
       const r = await suggestTrade(q);
       if (!r) {
         out.innerHTML = `We couldn’t tell from that. Pick a category above, or <a href="/request?${new URLSearchParams({d: q})}">send us the job</a> and we’ll match you.`;
         return;
       }
       const href = '/find?' + new URLSearchParams({cat: catOf(r.trade), trade: r.trade, q});
+      $('helpPic').innerHTML = jobPicHTML(r.trade);
       out.innerHTML = `This sounds like a <b>${esc(tradeName(r.trade))}</b> job (${esc(catName(catOf(r.trade)))}).${r.note ? ' ' + esc(r.note) : ''} <a class="btn btn-green btn-sm" href="${href}">See ${esc(tradeName(r.trade))} pros <span aria-hidden="true">→</span></a>`;
     });
 
@@ -431,6 +441,7 @@ const pages = {
       const t = trade.value;
       const words = q.value.trim().toLowerCase();
       const g = !t && words ? guessTrade(words) : null;
+      $('fPic').innerHTML = jobPicHTML(t || g);
       const base = (t || g) ? prosFor(t || g) : cat.value ? prosInCat(cat.value) : prosFor('');
       const list = base.filter(p =>
         (kind === 'both' || p.kind === kind) &&
