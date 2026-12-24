@@ -200,8 +200,8 @@ const NO  = '<svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke-widt
 function jobPicHTML(id){
   const i = window.CRAFTY_INFO && window.CRAFTY_INFO[id];
   if (!i) return '';
-  const [slug, blurb, alt] = i;
-  return `<div class="job-pic"><img src="/img/trades/${slug}-480.webp" alt="${esc(alt)}" width="480" height="360"><div><b>${esc(tradeName(id))}</b><span>${esc(blurb)}</span><a href="/services/${slug}">What this covers</a><small>AI-generated illustration</small></div></div>`;
+  const [slug, blurb, alt, src] = i;
+  return `<div class="job-pic"><img src="${esc(src)}" alt="${esc(alt)}" width="480" height="360"><div><b>${esc(tradeName(id))}</b><span>${esc(blurb)}</span><a href="/services/${slug}">What this covers</a><small>AI-generated illustration</small></div></div>`;
 }
 
 /* A phone or email stamp shows only once that worker has actually verified it

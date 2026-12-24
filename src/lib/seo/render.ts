@@ -14,7 +14,14 @@ const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const AI_NOTE = "AI-generated illustration, not a real job or a Crafty member";
 
 export const headline = (t: TradePage) => t.h1.replace(/ (near you|for hire)$/, "");
-export const img = (t: TradePage, size: "" | "-480" = "") => `/img/trades/${t.slug}${size}.webp`;
+// Picture names and alt text carry the trade and the place. There is one file per trade (named for DFW);
+// other places are served from the same file by a rewrite in next.config.ts.
+export const DFW = { slug: "dallas-fort-worth-tx", name: "Dallas–Fort Worth" };
+type Place = typeof DFW;
+export const img = (t: TradePage, size: "" | "-480" = "", place: Place = DFW) =>
+  `/img/trades/${t.slug}-in-${place.slug}${size}.webp`;
+export const imgAlt = (t: TradePage, place: Place = DFW) =>
+  `${headline(t)} in ${place.name}, TX: ${t.alt.charAt(0).toLowerCase()}${t.alt.slice(1)}`;
 
 const abs = (path: string) => `${site.domain}${path}`;
 const ld = (data: unknown) => `<script type="application/ld+json">${JSON.stringify(data).replace(/</g, "\\u003c")}</script>`;
@@ -32,7 +39,7 @@ const LOGO = `<svg aria-hidden="true" viewBox="0 0 40 40" width="38" height="38"
 
 function page(o: { path: string; title: string; description: string; image?: string; jsonLd: unknown[]; body: string }) {
   const url = abs(o.path);
-  const image = abs(o.image ?? "/img/trades/handyman.webp");
+  const image = abs(o.image ?? "/img/trades/handyman-in-dallas-fort-worth-tx.webp");
   return new Response(
     `<!DOCTYPE html>
 <html lang="en">
@@ -83,8 +90,8 @@ ${o.body}
   );
 }
 
-const card = (t: TradePage, label = t.name) =>
-  `<a class="tcard" href="/services/${t.slug}"><img src="${img(t, "-480")}" alt="${esc(t.alt)}" width="480" height="360" loading="lazy" decoding="async"><b>${esc(label)}</b><span>${esc(t.blurb)}</span></a>`;
+const card = (t: TradePage, label = t.name, place: Place = DFW) =>
+  `<a class="tcard" href="/services/${t.slug}"><img src="${img(t, "-480", place)}" alt="${esc(imgAlt(t, place))}" width="480" height="360" loading="lazy" decoding="async"><b>${esc(label)}</b><span>${esc(t.blurb)}</span></a>`;
 const grid = (items: string[]) => `<div class="tgrid">${items.join("")}</div>`;
 const chips = (links: [string, string][]) =>
   `<ul class="linkchips">${links.map(([n, p]) => `<li><a href="${p}">${esc(n)}</a></li>`).join("")}</ul>`;
@@ -113,7 +120,7 @@ export function tradePage(t: TradePage) {
     </div>
     <p class="fine">Opening for homeowners in Dallas–Fort Worth first. ${EXAMPLES}</p>
   </div>
-  <figure class="sfig"><img src="${img(t)}" alt="${esc(t.alt)}" width="960" height="720" fetchpriority="high"><figcaption>${AI_NOTE}</figcaption></figure>
+  <figure class="sfig"><img src="${img(t)}" alt="${esc(imgAlt(t))}" width="960" height="720" fetchpriority="high"><figcaption>${AI_NOTE}</figcaption></figure>
 </section>
 <section class="wrap sblock">
   <div class="panel"><h2 class="serif">What ${esc(t.many)} do</h2><ul class="dots">${t.jobs.map((j) => `<li>${esc(j)}</li>`).join("")}</ul></div>
@@ -205,14 +212,15 @@ export function metroPage(m: Metro) {
   const trail: [string, string][] = [["Home", "/"], ["Cities", "/locations"], [m.name, path]];
   const [first, second] = metroIntro[m.slug];
   const popular = METRO_POPULAR[m.slug].split(" ").map(tradeById).filter((x): x is TradePage => !!x);
+  const place: Place = m.open ? DFW : { slug: `${m.slug.replace(/-area$/, "")}-tx`, name: m.name };
   const body = `<div class="wrap">${crumbNav(trail)}</div>
 <section class="wrap page-head"><h1 class="serif">${esc(h1)}</h1><p class="lead">${esc(first)}</p><p class="lead">${esc(second)}</p>
 <div class="hero-btns"><a class="btn btn-orange btn-lg" href="/request">Request a job</a><a class="btn btn-ghost btn-lg" href="/join">Join as a worker</a></div></section>
-<section class="wrap slist"><h2 class="serif">Popular services in the ${esc(m.short)}</h2>${grid(popular.map((t) => card(t)))}
+<section class="wrap slist"><h2 class="serif">Popular services in the ${esc(m.short)}</h2>${grid(popular.map((t) => card(t, t.name, place)))}
 <p class="fine">Pictures are AI-generated illustrations.</p></section>
 <section class="wrap slist"><h2 class="serif">Cities</h2>${chips(cities.filter((c) => c.metro === m.slug).map((c) => [c.name, `/locations/${c.slug}`]))}
 <h2 class="serif">All services</h2>${allByCategory()}</section>`;
-  return page({ path, title, description, image: img(popular[0]), body, jsonLd: [crumbs(trail)] });
+  return page({ path, title, description, image: img(popular[0], "", place), body, jsonLd: [crumbs(trail)] });
 }
 
 // ---------- /locations/<city> ----------
@@ -238,13 +246,13 @@ export function cityPage(c: City) {
 <p class="lead">${esc(c.intro)}</p><p class="lead">${esc(c.local)}</p>
 <div class="hero-btns"><a class="btn btn-orange btn-lg" href="/request">Request a job in ${esc(c.name)}</a><a class="btn btn-ghost btn-lg" href="/join">Join as a worker</a></div>
 <p class="fine">${esc(c.name)} is in ${esc(c.county)}, part of ${esc(m.name)}.</p></section>
-<section class="wrap slist"><h2 class="serif">Often needed in ${esc(c.name)}</h2>${grid(popular.map((t) => card(t, `${headline(t)} in ${c.name}`)))}
+<section class="wrap slist"><h2 class="serif">Often needed in ${esc(c.name)}</h2>${grid(popular.map((t) => card(t, `${headline(t)} in ${c.name}`, c)))}
 <p class="fine">Pictures are AI-generated illustrations.</p></section>
 <section class="wrap slist"><h2 class="serif">All services</h2>${allByCategory()}
 <h2 class="serif">Other cities in the ${esc(m.short)}</h2>${chips(cities.filter((x) => x.metro === c.metro && x.slug !== c.slug).map((x) => [x.name, `/locations/${x.slug}`]))}</section>
 ${faqHtml(faq)}`;
   return page({
-    path, title, description, image: img(popular[0]), body,
+    path, title, description, image: img(popular[0], "", c), body,
     jsonLd: [
       {
         "@context": "https://schema.org", "@type": "Service", name: `Home services in ${c.name}, TX`, url: abs(path), provider: PROVIDER,
