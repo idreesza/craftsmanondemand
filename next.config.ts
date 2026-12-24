@@ -36,6 +36,7 @@ const nextConfig: NextConfig = {
         { source: "/find", destination: "/find.html" },
         { source: "/profile", destination: "/profile.html" },
         { source: "/request", destination: "/request.html" },
+        { source: "/flyer", destination: "/flyer.html" },
       ],
       // City pages name each picture for their own city; these serve the one stored file.
       afterFiles: ["-480", ""].map((size) => ({
