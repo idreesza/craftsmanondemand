@@ -51,6 +51,18 @@
         <div><dt>Languages</dt><dd id="pLangs"></dd></div>
         <div><dt>Prices</dt><dd>Set by the pro, by the hour or by the job</dd></div>
       </dl>
+      <section class="p-avail" aria-labelledby="avail-h">
+        <h2 id="avail-h">Your availability</h2>
+        <p class="help">Only the worker sees this on their own profile. Example shown here.</p>
+        <label for="pAvail" class="sr-only">Availability</label>
+        <select id="pAvail">
+          <option value="today">Free today</option>
+          <option value="week">Free this week</option>
+          <option value="busy">Busy today</option>
+          <option value="away">Away for now</option>
+        </select>
+        <p class="help" id="pAvailNote" aria-live="polite"></p>
+      </section>
       <div class="p-actions">
         <a class="btn btn-orange btn-lg" id="pReq" href="/request">Request this Pro <span aria-hidden="true">→</span></a>
         <a class="btn btn-ghost" id="pMore" href="/find">See more pros</a>
