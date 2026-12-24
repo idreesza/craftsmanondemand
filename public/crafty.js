@@ -262,10 +262,23 @@ document.addEventListener('input', e => {
   if (e.target.classList && e.target.classList.contains('ba-range')) e.target.parentElement.style.setProperty('--pos', e.target.value + '%');
 });
 
+const CAT_ICON = {
+  all: '<rect x="4" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.6"/>',
+  home: '<path d="M3.5 11.5 12 4l8.5 7.5"/><path d="M6 10v10h12V10"/><path d="M10 20v-5.5h4V20"/>',
+  outdoor: '<path d="M5 19c0-8 5.5-13 15-14-.5 9.5-6 15-14 15"/><path d="M5 19 14 10"/>',
+  cleaning: '<path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M18 6l-2.5 2.5M8.5 15.5 6 18"/>',
+  moving: '<path d="M2.5 6.5h11v9h-11z"/><path d="M13.5 9.5h4l3 3.5v2.5h-7"/><circle cx="6.5" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/>',
+  auto: '<path d="M4 15.5v-3l2-5h12l2 5v3"/><path d="M3.5 15.5h17v2.5h-17z"/><circle cx="7.5" cy="15.5" r=".6"/><circle cx="16.5" cy="15.5" r=".6"/>',
+  electronics: '<rect x="7" y="2.5" width="10" height="19" rx="2.2"/><path d="M11 18.5h2"/>',
+  creative: '<path d="M12 3a9 9 0 1 0 0 18c1.4 0 2-1 1.5-2.2-.6-1.5.3-2.8 1.9-2.8H18a3 3 0 0 0 3-3C21 7 17 3 12 3z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10" cy="7" r="1"/><circle cx="15" cy="7.5" r="1"/>',
+  events: '<path d="M9 18V5.5l10-2V16"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/>',
+  pets: '<circle cx="7" cy="9" r="1.8"/><circle cx="11" cy="6" r="1.8"/><circle cx="15.5" cy="7" r="1.8"/><circle cx="18" cy="11" r="1.8"/><path d="M8 17.5c0-3 2-5.5 4.5-5.5s4.5 2.5 4.5 5c0 2-2 2.5-4.5 2.5S8 19.5 8 17.5z"/>'
+};
+const catIcon = c => `<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${CAT_ICON[c] || CAT_ICON.home}</svg>`;
 function renderPills(container, current, onPick){
   const all = [['all','All'], ...CATEGORIES];
   container.innerHTML = all.map(([id, n]) =>
-    `<button type="button" class="pill" data-t="${id}" aria-pressed="${id === current}">${id === 'all' ? ICON_ALL : ICON_TOOL}${esc(n)}</button>`).join('');
+    `<button type="button" class="pill" data-t="${id}" aria-pressed="${id === current}">${catIcon(id)}<span>${esc(n)}</span></button>`).join('');
   container.addEventListener('click', e => {
     const b = e.target.closest('.pill'); if (!b) return;
     container.querySelectorAll('.pill').forEach(x => x.setAttribute('aria-pressed', x === b));
@@ -322,6 +335,7 @@ const pages = {
     sw.addEventListener('click', () => {
       const on = sw.getAttribute('aria-checked') !== 'true';
       sw.setAttribute('aria-checked', on);
+      const st = document.querySelector('.sw-state'); if (st) st.textContent = on ? 'ON' : 'OFF';
       $('freeNote').textContent = on
         ? 'You show as free today. Homeowners nearby can see you’re available.'
         : 'You’re off today. Homeowners can still see your profile.';
