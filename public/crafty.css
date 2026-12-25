@@ -433,3 +433,5 @@ body{background:var(--bg)}
 .flyer-card img{border-radius:12px;background:#fff}
 .flyer-dl{list-style:none;margin:10px 0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
 .flyer-view{display:block;width:100%;height:min(80vh,900px);margin-top:16px;border:1px solid #eadfce;border-radius:16px;background:#fff}
+/* License note under a chosen trade */
+.lic-note{margin:8px 0 0;padding:8px 12px;border-radius:10px;background:#fff6e5;border:1px solid #f0d9a8;font-size:14px;line-height:1.4;color:#5a4410}
