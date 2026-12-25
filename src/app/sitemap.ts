@@ -12,7 +12,8 @@ const UPDATED = new Date("2026-12-24");
 export default function sitemap(): MetadataRoute.Sitemap {
   const page = (route: string, lastModified = UPDATED) => ({ url: `${site.domain}${route}`, lastModified });
   return [
-    ...["", "/find", "/request", "/services", "/locations", "/how-it-works", "/blog", "/terms", "/privacy"].map((r) => page(r)),
+    ...["", "/find", "/request", "/locations", "/how-it-works", "/blog", "/terms", "/privacy"].map((r) => page(r)),
+    page("/services", new Date("2026-12-25")),
     ...joinLocales.map((l) => page(`/join/${l}`)),
     ...tradePages.map((t) => ({ ...page(`/services/${t.slug}`), images: [`${site.domain}${img(t)}`] })),
     ...metros.map((m) => page(`/locations/${m.slug}`)),

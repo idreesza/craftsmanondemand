@@ -1,5 +1,6 @@
 // Renders the SEO pages as complete HTML documents in the Crafty design (public/crafty.css).
 import { site } from "@/lib/site";
+import { CRAFTY_CATEGORIES, CRAFTY_TRADES } from "@/lib/crafty-trades";
 import { tradePages, tradeById, type TradePage } from "./trades";
 import { cities, metros, metroIntro, type City, type Metro } from "./cities";
 
@@ -154,6 +155,22 @@ ${faqHtml(t.faq)}
 }
 
 // ---------- /services ----------
+// Grouped into the same 17 categories as the homepage (the location pages still use CATS).
+const tradeCat = new Map(CRAFTY_TRADES.map((t) => [t[0], t[2]]));
+// Categories with no service page yet get the homepage's line about them and a way to browse.
+const NO_PAGE_YET: Record<string, string> = {
+  network: "Wi-Fi, network cabling, home theater, office AV, phone systems and point-of-sale setup.",
+  business: "Work for offices, shops, restaurants and warehouses: fixtures, racking, commercial doors and equipment repair.",
+  lessons: "Lessons and tutoring, notaries, translators, organizers, errands and other services.",
+};
+const hubSection = ([id, n]: [string, string]) => {
+  const pages = tradePages.filter((t) => tradeCat.get(t.id) === id);
+  const body = pages.length
+    ? grid(pages.map((t) => card(t)))
+    : `<p>${esc(NO_PAGE_YET[id] ?? "")}</p>${chips([["Find a pro", `/find?cat=${id}`], ["Request a job", "/request"]])}`;
+  return `<section class="wrap slist" id="${id}"><h2 class="serif">${esc(n)}</h2>${body}</section>`;
+};
+
 export function servicesHub() {
   const title = "Home and local services in Dallas–Fort Worth | Crafty";
   const description = `${tradePages.length} kinds of skilled work, from handyman and plumbing to movers, mobile mechanics and pet grooming. See what each one covers.`;
@@ -161,8 +178,8 @@ export function servicesHub() {
   const body = `<div class="wrap">${crumbNav(trail)}</div>
 <section class="wrap page-head"><h1 class="serif">Home and local services in Dallas–Fort Worth</h1>
 <p class="sub">${esc(description)} Pictures are AI-generated illustrations.</p>
-${chips(CATS.map(([id, n]) => [n, `#${id}`]))}</section>
-${CATS.map(([id, n]) => `<section class="wrap slist" id="${id}"><h2 class="serif">${esc(n)}</h2>${grid(tradePages.filter((t) => t.cat === id).map((t) => card(t)))}</section>`).join("")}
+${chips(CRAFTY_CATEGORIES.map(([id, n]) => [n, `#${id}`]))}</section>
+${CRAFTY_CATEGORIES.map(hubSection).join("")}
 <section class="wrap sband"><h2 class="serif">Don’t see your skill?</h2><p>Workers with any real skill can create a free profile.</p><a class="btn btn-green" href="/join">Create Free Profile <span aria-hidden="true">→</span></a></section>`;
   return page({
     path: "/services", title, description, body,
