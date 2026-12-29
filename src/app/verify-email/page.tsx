@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Container } from "@/components/Container";
 import { site } from "@/lib/site";
+import { EMAIL_VERIFIED_POINTS } from "@/lib/points";
 
 export const metadata: Metadata = {
   title: "Email verification",
@@ -10,7 +11,7 @@ export const metadata: Metadata = {
 const messages = {
   ok: {
     title: "Your email is verified",
-    body: "Thanks. You're all set.",
+    body: `Thanks. Verifying your email earned you ${EMAIL_VERIFIED_POINTS} points.`,
   },
   invalid: {
     title: "This link didn't work",
