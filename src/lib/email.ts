@@ -65,17 +65,23 @@ export function escapeHtml(s: string) {
 
 const firstName = (fullName: string) => fullName.trim().split(/\s+/)[0] || fullName;
 
-/** Confirmation to a worker who just signed up. */
-export async function sendWorkerWelcome(to: string, fullName: string) {
+/** Confirmation to a worker who just signed up, with the link that verifies their email. */
+export async function sendWorkerWelcome(to: string, fullName: string, verifyUrl: string | null) {
   const first = firstName(fullName);
+  const verifyHtml = verifyUrl
+    ? `<p>Please confirm your email address:</p>
+<p><a href="${escapeHtml(verifyUrl)}" style="display:inline-block;background:#1f4d3a;color:#ffffff;padding:12px 22px;border-radius:999px;text-decoration:none;font-weight:bold">Verify my email</a></p>
+<p>If the button doesn't work, open this link:<br>${escapeHtml(verifyUrl)}</p>`
+    : "";
+  const verifyText = verifyUrl ? `Please confirm your email address by opening this link:\n${verifyUrl}\n\n` : "";
   await sendEmail({
     to,
-    subject: "Welcome to Crafty",
+    subject: verifyUrl ? "Welcome to Crafty: verify your email" : "Welcome to Crafty",
     html: `<p>Hi ${escapeHtml(first)},</p>
 <p>Thanks for creating your free profile on Crafty. Your first 6 months are free, and there are no lead fees.</p>
-<p>Next, add photos of your work so homeowners can see what you do.</p>
+${verifyHtml}
 <p>Crafty by CraftsmanOnDemand</p>`,
-    text: `Hi ${first},\n\nThanks for creating your free profile on Crafty. Your first 6 months are free, and there are no lead fees.\n\nNext, add photos of your work so homeowners can see what you do.\n\nCrafty by CraftsmanOnDemand`,
+    text: `Hi ${first},\n\nThanks for creating your free profile on Crafty. Your first 6 months are free, and there are no lead fees.\n\n${verifyText}Crafty by CraftsmanOnDemand`,
   });
 }
 
