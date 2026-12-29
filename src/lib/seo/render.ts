@@ -25,6 +25,12 @@ export const img = (t: TradePage, size: "" | "-480" = "", place: Place = DFW) =>
 export const imgAlt = (t: TradePage, place: Place = DFW) =>
   `${headline(t)} in ${place.name}, TX: ${t.alt.charAt(0).toLowerCase()}${t.alt.slice(1)}`;
 
+// Each picture's title and caption (job-pictures.json), used on the page and in its structured data.
+const picture = new Map(jobPictures.flatMap((j) => (j.page ? [[j.page, j] as const] : [])));
+const imageLd = (j: (typeof jobPictures)[number]) => ({
+  "@type": "ImageObject", contentUrl: `${site.domain}/img/jobs/${j.id}.webp`, name: j.title, caption: j.caption,
+});
+
 const abs = (path: string) => (path.startsWith("https://") ? path : `${site.domain}${path}`);
 const ld = (data: unknown) => `<script type="application/ld+json">${JSON.stringify(data).replace(/</g, "\\u003c")}</script>`;
 const crumbs = (items: [string, string][]) => ({
@@ -99,7 +105,7 @@ ${o.body}
 }
 
 const card = (t: TradePage, label = t.name, place: Place = DFW) =>
-  `<a class="tcard" href="/services/${t.slug}"><img src="${img(t, "-480", place)}" alt="${esc(imgAlt(t, place))}" width="480" height="360" loading="lazy" decoding="async"><b>${esc(label)}</b><span>${esc(t.blurb)}</span></a>`;
+  `<a class="tcard" href="/services/${t.slug}"><img src="${img(t, "-480", place)}" alt="${esc(imgAlt(t, place))}"${place === DFW && picture.has(t.slug) ? ` title="${esc(picture.get(t.slug)!.title)}"` : ""} width="480" height="360" loading="lazy" decoding="async"><b>${esc(label)}</b><span>${esc(t.blurb)}</span></a>`;
 const grid = (items: string[]) => `<div class="tgrid">${items.join("")}</div>`;
 const chips = (links: [string, string][]) =>
   `<ul class="linkchips">${links.map(([n, p]) => `<li><a href="${p}">${esc(n)}</a></li>`).join("")}</ul>`;
@@ -114,6 +120,7 @@ const EXAMPLES = `Profiles on Crafty are examples until real workers join.`;
 export function tradePage(t: TradePage) {
   const h = headline(t);
   const path = `/services/${t.slug}`;
+  const shot = picture.get(t.slug);
   const title = `${h} in Dallas–Fort Worth, TX | Crafty`;
   const description = `${t.blurb} Request ${t.one} in Dallas–Fort Worth, or list your own skill with a free profile and no lead fees.`;
   const trail: [string, string][] = [["Home", "/"], ["Services", "/services"], [h, path]];
@@ -128,7 +135,7 @@ export function tradePage(t: TradePage) {
     </div>
     <p class="fine">Opening for homeowners in Dallas–Fort Worth first. ${EXAMPLES}</p>
   </div>
-  <figure class="sfig"><img src="${img(t)}" alt="${esc(imgAlt(t))}" width="960" height="720" fetchpriority="high"><figcaption>${AI_NOTE}</figcaption></figure>
+  <figure class="sfig"><img src="${img(t)}" alt="${esc(imgAlt(t))}"${shot ? ` title="${esc(shot.title)}"` : ""} width="960" height="720" fetchpriority="high"><figcaption>${shot ? `<b>${esc(shot.title)}</b><br>${esc(shot.caption)}<br>` : ""}${AI_NOTE}</figcaption></figure>
 </section>
 <section class="wrap sblock">
   <div class="panel"><h2 class="serif">What ${esc(t.many)} do</h2><ul class="dots">${t.jobs.map((j) => `<li>${esc(j)}</li>`).join("")}</ul></div>
@@ -153,7 +160,7 @@ ${faqHtml(t.faq)}
     jsonLd: [
       {
         "@context": "https://schema.org", "@type": "Service", name: `${h} in Dallas–Fort Worth`, serviceType: t.name,
-        description: t.blurb, url: abs(path), image: abs(img(t)), provider: PROVIDER,
+        description: t.blurb, url: abs(path), image: shot ? imageLd(shot) : abs(img(t)), provider: PROVIDER,
         areaServed: { "@type": "AdministrativeArea", name: "Dallas–Fort Worth, TX" },
       },
       crumbs(trail),
@@ -210,7 +217,7 @@ export function jobsHub() {
   const description = `${jobPictures.length} kinds of skilled work in Dallas–Fort Worth, each with a picture, from handyman and plumbing to tutoring and translation.`;
   const trail: [string, string][] = [["Home", "/"], ["All jobs", "/jobs"]];
   const jobCard = (j: (typeof jobPictures)[number]) =>
-    `<a class="tcard" href="${j.page ? `/services/${j.page}` : "/request"}"><img src="/img/jobs/${j.id}-480.webp" alt="${esc(alt(j))}" width="480" height="360" loading="lazy" decoding="async"><b>${esc(j.name)}</b><span>${j.page ? "See what it covers" : "Request a job"}</span></a>`;
+    `<a class="tcard" href="${j.page ? `/services/${j.page}` : "/request"}"><img src="/img/jobs/${j.id}-480.webp" alt="${esc(alt(j))}" title="${esc(j.title)}" width="480" height="360" loading="lazy" decoding="async"><b>${esc(j.title)}</b><span>${esc(j.caption)}</span><span><u>${j.page ? "See what it covers" : "Request a job"}</u></span></a>`;
   const body = `<div class="wrap">${crumbNav(trail)}</div>
 <section class="wrap page-head"><h1 class="serif">Every job on Crafty, in pictures</h1>
 <p class="sub">${esc(description)} Pictures are AI-generated illustrations, not real jobs or Crafty members.</p>
@@ -218,7 +225,11 @@ ${chips(names.map((n) => [n, `#${anchor(n)}`]))}</section>
 ${names
   .map((n) => `<section class="wrap slist" id="${anchor(n)}"><h2 class="serif">${esc(n)}</h2>${grid(jobPictures.filter((j) => j.category === n).map(jobCard))}</section>`)
   .join("")}`;
-  return page({ path: "/jobs", title, description, body, jsonLd: [crumbs(trail)] });
+  const gallery = {
+    "@context": "https://schema.org", "@type": "CollectionPage", name: title, url: abs("/jobs"),
+    associatedMedia: jobPictures.map(imageLd),
+  };
+  return page({ path: "/jobs", title, description, body, jsonLd: [gallery, crumbs(trail)] });
 }
 
 // ---------- /locations ----------
