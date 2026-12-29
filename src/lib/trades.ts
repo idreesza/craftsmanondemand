@@ -163,7 +163,6 @@ export const trades: Trade[] = [
 
   // Events
   t("event-setup", "events", "Event setup crew", "Montaje de eventos"),
-  t("bartender", "events", "Bartender", "Bartender", "depends"),
   t("dj", "events", "DJ", "DJ"),
   t("personal-chef", "events", "Personal chef / caterer", "Chef personal / banquetes", "depends"),
 
@@ -437,7 +436,6 @@ export const trades: Trade[] = [
   t("balloon-decor", "events", "Balloon decor", "Decoración con globos"),
   t("florist", "events", "Florist", "Florista"),
   t("event-planner-and-decorator", "events", "Event planner and decorator", "Organizador y decorador de eventos"),
-  t("mobile-bar", "events", "Mobile bar", "Barra móvil"),
   t("food-truck", "events", "Food truck", "Food truck"),
   t("cakes-and-desserts", "events", "Cakes and desserts", "Pasteles y postres"),
   t("face-painting-and-henna", "events", "Face painting and henna", "Pintacaritas y henna"),
@@ -453,9 +451,6 @@ export const trades: Trade[] = [
   t("nail-tech", "personal", "Nail tech", "Manicurista", "required"),
   t("eyelash-extensions", "personal", "Eyelash extensions", "Extensiones de pestañas", "required"),
   t("esthetician", "personal", "Esthetician", "Cosmetóloga facial (esteticista)", "required"),
-  t("tattoo-artist", "personal", "Tattoo artist", "Tatuador", "required"),
-  t("permanent-makeup", "personal", "Permanent makeup", "Maquillaje permanente", "required"),
-  t("body-piercer", "personal", "Body piercer", "Perforador corporal (piercing)", "required"),
   t("personal-trainer", "personal", "Personal trainer", "Entrenador personal"),
   t("yoga-and-fitness-instructor", "personal", "Yoga and fitness instructor", "Instructor de yoga y ejercicio"),
   t("spray-tan", "personal", "Spray tan", "Bronceado en aerosol", "depends"),
@@ -475,7 +470,6 @@ export const trades: Trade[] = [
   t("professional-organizer", "personal", "Professional organizer", "Organizador profesional"),
   t("senior-move-manager", "personal", "Senior move manager", "Asesor de mudanzas para adultos mayores"),
   t("errand-runner-and-personal-assistant", "personal", "Errand runner and personal assistant", "Mandados y asistente personal"),
-  t("gunsmith", "personal", "Gunsmith", "Armero", "depends"),
   t("sewing-machine-repair", "personal", "Sewing machine repair", "Reparación de máquinas de coser"),
 
   // Pets

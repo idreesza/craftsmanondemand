@@ -13,6 +13,7 @@ const nextConfig: NextConfig = {
   // Old pages that the Crafty pages replace.
   async redirects() {
     const moved: [string, string][] = [
+      ["/services/bartenders", "/services"],
       ["/services/interior-painting", "/services/painters"],
       ["/services/general-handyman", "/services/handyman"],
       ["/services/deck-fence-repair", "/services/deck-builders"],
