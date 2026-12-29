@@ -69,11 +69,11 @@ const firstName = (fullName: string) => fullName.trim().split(/\s+/)[0] || fullN
 export async function sendWorkerWelcome(to: string, fullName: string, verifyUrl: string | null) {
   const first = firstName(fullName);
   const verifyHtml = verifyUrl
-    ? `<p>Please confirm your email address:</p>
+    ? `<p>Verifying your email is optional. When Crafty lists workers, those with a verified email will rank higher.</p>
 <p><a href="${escapeHtml(verifyUrl)}" style="display:inline-block;background:#1f4d3a;color:#ffffff;padding:12px 22px;border-radius:999px;text-decoration:none;font-weight:bold">Verify my email</a></p>
 <p>If the button doesn't work, open this link:<br>${escapeHtml(verifyUrl)}</p>`
     : "";
-  const verifyText = verifyUrl ? `Please confirm your email address by opening this link:\n${verifyUrl}\n\n` : "";
+  const verifyText = verifyUrl ? `Verifying your email is optional. When Crafty lists workers, those with a verified email will rank higher. To verify, open this link:\n${verifyUrl}\n\n` : "";
   await sendEmail({
     to,
     subject: verifyUrl ? "Welcome to Crafty: verify your email" : "Welcome to Crafty",
