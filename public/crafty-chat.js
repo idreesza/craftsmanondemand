@@ -122,7 +122,9 @@
     log.textContent = '';
     log.append(el('div', 'msg bot', t.hi));
     for (const m of state.log) {
-      log.append(el('div', 'msg ' + (m.role === 'user' ? 'me' : 'bot'), m.text));
+      const bubble = el('div', 'msg ' + (m.role === 'user' ? 'me' : 'bot'), m.text);
+      bubble.dir = 'auto'; // earlier messages may be in another language
+      log.append(bubble);
       if (m.links && m.links.length) {
         const row = el('div', 'links');
         for (const link of m.links) {
