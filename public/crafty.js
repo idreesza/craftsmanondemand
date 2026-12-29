@@ -589,6 +589,20 @@ async function suggestTrade(text){
 /* Dallas–Fort Worth ZIP prefixes (approximate: 750–753, 760–762). Homeowners open here first. */
 const inDFW = zip => /^(75[0-3]|76[0-2])\d{2}$/.test(zip);
 
+/* ZIP -> "City, ST". Returns '' when the service has no such ZIP and null when it can't be asked. */
+async function lookupZip(zip){
+  try {
+    const stop = new AbortController();
+    const timer = setTimeout(() => stop.abort(), 4000);
+    const r = await fetch('https://api.zippopotam.us/us/' + zip, {signal: stop.signal, referrerPolicy: 'no-referrer'});
+    clearTimeout(timer);
+    if (r.status === 404) return '';
+    if (!r.ok) return null;
+    const p = (await r.json()).places?.[0];
+    return p && p['place name'] && p['state abbreviation'] ? p['place name'] + ', ' + p['state abbreviation'] : null;
+  } catch (e) { return null; }
+}
+
 /* ---------- Helpers ---------- */
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -943,11 +957,23 @@ const pages = {
       }
     });
 
-    $('rZip').addEventListener('input', () => {
+    // Shows the city for the ZIP (Zippopotam.us, no key). Only the 5 digits are sent; if the
+    // lookup is slow or down, the form works as before. It never blocks sending a request.
+    let zipAsked = '';
+    $('rZip').addEventListener('input', async () => {
       const z = $('rZip').value.trim();
-      $('rArea').textContent = zipOk(z) ? (inDFW(z)
+      if (z === zipAsked) return;
+      zipAsked = z;
+      $('rZipBy').hidden = true;
+      const area = !zipOk(z) ? '' : (inDFW(z)
         ? 'Good news: you’re in Dallas–Fort Worth, where we open first.'
-        : 'We’re opening in Dallas–Fort Worth first. Send your request and we’ll tell you when pros are available near you.') : '';
+        : 'We’re opening in Dallas–Fort Worth first. Send your request and we’ll tell you when pros are available near you.');
+      $('rArea').textContent = area;
+      if (!area) return;
+      const hit = await lookupZip(z);
+      if (hit === null || z !== zipAsked) return;
+      $('rArea').textContent = hit ? hit + '. ' + area : 'We couldn’t find that ZIP code. Please check it.';
+      $('rZipBy').hidden = !hit;
     });
     $('rZip').dispatchEvent(new Event('input'));
 
