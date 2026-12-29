@@ -90,6 +90,7 @@ ${o.body}
     <p class="copy">Crafty is the short name for CraftsmanOnDemand (craftsmanondemand.com), a Kaffo Technologies company.</p>
   </div>
 </footer>
+<script src="/crafty-chat.js" defer></script>
 </body>
 </html>`,
     { headers: { "content-type": "text/html; charset=utf-8" } },
