@@ -15,7 +15,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     ...["", "/find", "/request", "/locations", "/how-it-works", "/blog", "/terms", "/privacy"].map((r) => page(r)),
     page("/services", new Date("2026-12-25")),
     ...joinLocales.map((l) => page(`/join/${l}`)),
-    ...tradePages.map((t) => ({ ...page(`/services/${t.slug}`), images: [`${site.domain}${img(t)}`] })),
+    ...tradePages.map((t) => ({ ...page(`/services/${t.slug}`), images: [t.photo ?? `${site.domain}${img(t)}`] })),
     ...metros.map((m) => page(`/locations/${m.slug}`)),
     ...cities.map((c) => page(`/locations/${c.slug}`)),
     ...blogPosts.map((p) => page(`/blog/${p.slug}`)),

@@ -20,11 +20,11 @@ export const headline = (t: TradePage) => t.h1.replace(/ (near you|for hire)$/, 
 export const DFW = { slug: "dallas-fort-worth-tx", name: "Dallas–Fort Worth" };
 type Place = typeof DFW;
 export const img = (t: TradePage, size: "" | "-480" = "", place: Place = DFW) =>
-  `/img/trades/${t.slug}-in-${place.slug}${size}.webp`;
+  t.photo ?? `/img/trades/${t.slug}-in-${place.slug}${size}.webp`;
 export const imgAlt = (t: TradePage, place: Place = DFW) =>
   `${headline(t)} in ${place.name}, TX: ${t.alt.charAt(0).toLowerCase()}${t.alt.slice(1)}`;
 
-const abs = (path: string) => `${site.domain}${path}`;
+const abs = (path: string) => (path.startsWith("https://") ? path : `${site.domain}${path}`);
 const ld = (data: unknown) => `<script type="application/ld+json">${JSON.stringify(data).replace(/</g, "\\u003c")}</script>`;
 const crumbs = (items: [string, string][]) => ({
   "@context": "https://schema.org",

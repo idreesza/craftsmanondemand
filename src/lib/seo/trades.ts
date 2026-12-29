@@ -18,6 +18,7 @@ export interface TradePage {
   keywords: string[];
   related: string[];
   alt: string; // alt text of the AI-made picture
+  photo?: string; // full address of a newer picture that is not yet stored in public/img/trades
 }
 
 type Row = Omit<TradePage, "jobs" | "keywords" | "related" | "faq"> & {
@@ -95,7 +96,7 @@ export const tradePages: TradePage[] = [
     tip: "Fix the leak or movement that caused the damage first, and ask whether painting the patch is included.",
     faq: [["Can drywall be repaired in one visit?", "Small patches often can. Larger ones need drying time between coats and may take two visits."], ["Will the patch be visible?", "A good texture match and fresh paint hide most repairs. Ask to see before-and-after photos."]],
     keywords: "drywall repair near me, drywall contractors near me, sheetrock repair Dallas", related: "painting handyman plumbing carpentry",
-    alt: "A drywall worker smoothing compound over a patched wall" }),
+    alt: "A drywall worker smoothing white joint compound over a small wall patch with a putty knife", photo: "https://d8j0ntlcm91z4.cloudfront.net/user_3HhCZOw1vGFUAUDsVCOXSAdhRhI/hf_20261228_030039_6833be77-cc51-4153-8144-662d972af0b8_min.webp" }),
   t({ id: "flooring", slug: "flooring-installation", cat: "home", name: "Flooring", one: "a flooring installer", many: "flooring installers", h1: "Flooring installers near you",
     blurb: "Vinyl plank, laminate, hardwood and carpet installation and repair.",
     intro: "A flooring installer removes the old surface, levels what is underneath and lays the new floor. The subfloor work is what keeps planks from clicking and lifting later.",
@@ -314,7 +315,7 @@ export const tradePages: TradePage[] = [
     tip: "Ask where it goes, and whether anything usable gets donated.",
     faq: [["How is junk removal priced?", "Usually by how much of the truck or trailer you fill, plus heavy items."], ["What will haulers not take?", "Hazardous materials such as paint, fuel and chemicals in most cases."]],
     keywords: "junk removal near me, junk removal Dallas, furniture haul away", related: "garage-cleaning moving tree",
-    alt: "A worker loading an old chair into a dump trailer" }),
+    alt: "Two junk haulers carrying an old armchair down a driveway", photo: "https://d8j0ntlcm91z4.cloudfront.net/user_3HhCZOw1vGFUAUDsVCOXSAdhRhI/hf_20261228_030041_4155479a-e417-4b83-b24f-ed5ca2c3cbe2_min.webp" }),
   t({ id: "assembly", slug: "furniture-assembly", cat: "moving", name: "Furniture Assembly", one: "a furniture assembler", many: "assemblers", h1: "Furniture assembly near you",
     blurb: "Flat-pack furniture, beds, desks, shelves and gym equipment.",
     intro: "Someone who has built a hundred bookshelves finishes yours while you do something else. Send the product link or a photo of the box.",
@@ -464,7 +465,7 @@ export const tradePages: TradePage[] = [
     tip: "Send photos from all sides and say whether you supply the fabric.",
     faq: [["Is reupholstering cheaper than buying new?", "Not always. It pays off for good frames or pieces you love."], ["How much fabric is needed?", "Your upholsterer will measure. Patterns need extra."]],
     keywords: "upholstery near me, furniture reupholstery, sofa repair", related: "carpet-cleaning woodworking tailoring",
-    alt: "An upholsterer stapling new fabric onto an armchair" }),
+    alt: "An upholsterer stretching linen fabric over the seat of a wooden chair", photo: "https://d8j0ntlcm91z4.cloudfront.net/user_3HhCZOw1vGFUAUDsVCOXSAdhRhI/hf_20261228_030034_7474de5f-8da1-437c-92fb-d7a0b34d366d_min.webp" }),
   t({ id: "tailoring", slug: "alterations-tailor", cat: "creative", name: "Tailoring", one: "a tailor", many: "tailors", h1: "Alterations and tailoring",
     blurb: "Hems, fitting, zippers, formal wear and custom sewing.",
     intro: "A good tailor makes an ordinary suit or dress look made for you. Bring the shoes you will wear to a fitting.",
@@ -498,7 +499,7 @@ export const tradePages: TradePage[] = [
     tip: "Ask about food handler certification and put allergies in writing.",
     faq: [["Who buys the groceries?", "Many chefs shop and add the cost. Agree on it first."], ["How early should I book?", "A week or more for parties, longer around holidays."]],
     keywords: "personal chef near me, private chef Dallas, catering for small party, meal prep chef", related: "bartending dj cleaning",
-    alt: "A private chef plating dinner in a home kitchen" }),
+    alt: "A private chef plating roast chicken and vegetables in a home kitchen", photo: "https://d8j0ntlcm91z4.cloudfront.net/user_3HhCZOw1vGFUAUDsVCOXSAdhRhI/hf_20261228_030042_81474ee5-9bed-4182-93d1-ad60a6adda65_min.webp" }),
   t({ id: "barber", slug: "mobile-barber", cat: "events", name: "Mobile Barber & Hair", one: "a mobile barber", many: "mobile barbers", h1: "Mobile barber near you",
     blurb: "Haircuts, beard trims and styling at home or work.",
     intro: "A mobile barber saves the drive and the wait. It helps busy parents, older relatives and wedding mornings.",
@@ -507,7 +508,7 @@ export const tradePages: TradePage[] = [
     license: "Cutting hair for pay in Texas requires a barber or cosmetology license from TDLR. Ask to see it.",
     faq: [["Do mobile barbers need a license?", "Yes, hair services need a TDLR license in Texas."], ["What should I set up?", "A chair, good light and an outlet."]],
     keywords: "mobile barber near me, barber house call, mobile hair stylist", related: "makeup tailoring photography",
-    alt: "A mobile barber giving a haircut in a living room" }),
+    alt: "A mobile barber trimming an older man's hair on a back patio", photo: "https://d8j0ntlcm91z4.cloudfront.net/user_3HhCZOw1vGFUAUDsVCOXSAdhRhI/hf_20261228_030040_1ebc2e20-5741-42eb-8b13-c9e90cb7d1b9_min.webp" }),
   t({ id: "makeup", slug: "makeup-artists", cat: "events", name: "Makeup Artist", one: "a makeup artist", many: "makeup artists", h1: "Makeup artists near you",
     blurb: "Bridal, event, photo shoot and quinceañera makeup.",
     intro: "A makeup artist comes to you and makes it last through photos and heat. Book a trial for weddings.",
