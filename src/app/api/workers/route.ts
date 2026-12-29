@@ -5,6 +5,8 @@ import { workerSignupSchema } from "@/lib/validation";
 import { tradeSlugs } from "@/lib/trades";
 import { isJoinLocale } from "@/lib/i18n/join";
 import { notifyNewLead, sendWorkerWelcome, escapeHtml } from "@/lib/email";
+import { createVerifyToken } from "@/lib/email-verify";
+import { site } from "@/lib/site";
 
 // Launch offer: everyone who signs up gets 6 months free.
 const FREE_MONTHS = 6;
@@ -86,7 +88,12 @@ export async function POST(req: NextRequest) {
        ${data.customTalent ? `<p><strong>Custom talent:</strong> ${escapeHtml(data.customTalent)}</p>` : ""}`
     );
 
-    await sendWorkerWelcome(data.email, data.fullName);
+    const token = createVerifyToken(worker.id, worker.email);
+    await sendWorkerWelcome(
+      worker.email,
+      data.fullName,
+      token ? `${site.domain}/api/verify-email?t=${encodeURIComponent(token)}` : null
+    );
 
     return NextResponse.json({ id: worker.id }, { status: 201 });
   } catch (err) {
