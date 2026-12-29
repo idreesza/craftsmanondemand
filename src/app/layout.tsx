@@ -32,6 +32,14 @@ export const metadata: Metadata = {
   },
   description:
     "Find a handyman, plumber or other skilled pro in Dallas-Fort Worth, or create a free worker profile with no lead fees.",
+  icons: {
+    icon: [
+      { url: "/icon.svg", type: "image/svg+xml" },
+      { url: "/icon-96.png", type: "image/png", sizes: "96x96" },
+    ],
+    apple: "/apple-touch-icon.png",
+  },
+  manifest: "/site.webmanifest",
   openGraph: {
     type: "website",
     siteName: "Crafty by CraftsmanOnDemand",
