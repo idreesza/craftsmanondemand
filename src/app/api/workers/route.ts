@@ -6,6 +6,8 @@ import { tradeSlugs } from "@/lib/trades";
 import { isJoinLocale } from "@/lib/i18n/join";
 import { notifyNewLead, sendWorkerWelcome, escapeHtml } from "@/lib/email";
 import { createVerifyToken } from "@/lib/email-verify";
+import { signLink } from "@/lib/reviews/rules";
+import { secret } from "@/lib/reviews/server";
 import { site } from "@/lib/site";
 
 // Launch offer: everyone who signs up gets 6 months free.
@@ -89,14 +91,18 @@ export async function POST(req: NextRequest) {
     );
 
     const token = createVerifyToken(worker.id, worker.email);
+    // The worker's private key to their chats: kept by this browser and sent in the welcome email.
+    const key = secret();
+    const inbox = key ? signLink(key, "worker", worker.id, 365, worker.email) : null;
     await sendWorkerWelcome(
       worker.email,
       data.fullName,
       token ? `${site.domain}/api/verify-email?t=${encodeURIComponent(token)}` : null,
-      `${site.domain}/pro/${worker.id}`
+      `${site.domain}/pro/${worker.id}`,
+      inbox ? `${site.domain}/chats#${inbox}` : undefined
     );
 
-    return NextResponse.json({ id: worker.id }, { status: 201 });
+    return NextResponse.json({ id: worker.id, inbox }, { status: 201 });
   } catch (err) {
     if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2002") {
       return NextResponse.json({ error: "exists" }, { status: 409 });

@@ -36,11 +36,11 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
         trades: { select: { tradeSlug: true }, orderBy: { createdAt: "asc" } },
         photos: { select: { url: true, kind: true, tradeSlug: true }, orderBy: { position: "asc" } },
         reviews: {
-          where: { confirmedAt: { not: null }, hiddenAt: null },
-          orderBy: { confirmedAt: "desc" },
+          where: { hiddenAt: null },
+          orderBy: { createdAt: "desc" },
           take: 100,
           select: {
-            id: true, customerName: true, rating: true, comment: true, confirmedAt: true,
+            id: true, customerName: true, rating: true, comment: true, createdAt: true,
             onTime: true, protectiveGear: true, rightTools: true, organized: true,
           },
         },

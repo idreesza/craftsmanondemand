@@ -31,6 +31,7 @@ const emptyPricing = (): Pricing => ({
 export function WorkerSignupForm({ locale, dict }: { locale: JoinLocale; dict: JoinDict }) {
   const [step, setStep] = useState(0);
   const [status, setStatus] = useState<Status>("idle");
+  const [mine, setMine] = useState<{ id: string; inbox: string | null } | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const [fullName, setFullName] = useState("");
@@ -135,6 +136,14 @@ export function WorkerSignupForm({ locale, dict }: { locale: JoinLocale; dict: J
         setError(dict.errorGeneric);
         return;
       }
+      const saved = (await res.json().catch(() => null)) as { id: string; inbox: string | null } | null;
+      if (saved) {
+        setMine(saved);
+        // Lets this browser show the worker their new messages.
+        try {
+          if (saved.inbox) localStorage.setItem("crafty_worker", JSON.stringify(saved.inbox));
+        } catch {}
+      }
       setStatus("success");
     } catch {
       setStatus("error");
@@ -148,6 +157,14 @@ export function WorkerSignupForm({ locale, dict }: { locale: JoinLocale; dict: J
         <p className="font-utility text-xs uppercase tracking-[0.16em] text-steel-deep">✓</p>
         <h2 className="mt-2 font-display text-2xl font-bold text-ink">{dict.successTitle}</h2>
         <p className="mt-2 text-sm leading-relaxed text-ink-soft">{dict.successBody}</p>
+        {mine && (
+          <p className="mt-4 flex flex-wrap gap-4 text-sm font-semibold" dir="ltr">
+            <a className="underline" href={`/pro/${mine.id}`}>Your public page</a>
+            {mine.inbox && (
+              <a className="underline" href={`/chats#${mine.inbox}`}>Your messages</a>
+            )}
+          </p>
+        )}
       </div>
     );
   }

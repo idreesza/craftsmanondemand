@@ -29,10 +29,11 @@ export default function PrivacyPage() {
         </p>
         <p className="mt-4 text-ink-soft">
           Workers have a page showing their first name and last initial, trades, work photos and
-          reviews. If you review a worker, your first name, last initial, rating and comment show on
-          that page after you confirm by email; your email address is not shown. A worker can also
-          privately rate a customer. We keep that rating with the customer&apos;s name and email, it
-          never shows on the site, and it is visible to that worker and our team.
+          reviews. You can message a worker there without an account: we keep your name and the
+          messages, and your browser keeps a private key to the chat. After you have both sent a few
+          messages, you can review each other. A customer&apos;s review shows on the worker&apos;s
+          page with their first name and last initial. A worker&apos;s rating of a customer never
+          shows on the site, and is visible to that worker and our team.
         </p>
         <p className="mt-4 text-ink-soft">
           We don&apos;t sell personal information to third parties. Information may be shared

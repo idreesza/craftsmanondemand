@@ -1,5 +1,5 @@
 // Worker profile and review pages, as plain HTML in the Crafty design (public/crafty.css).
-import { publicName, average } from "./rules";
+import { publicName, average, MESSAGES_NEEDED } from "./rules";
 
 export const esc = (s: string) =>
   s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
@@ -42,6 +42,7 @@ ${body}
     <p class="copy">Crafty is the short name for CraftsmanOnDemand (craftsmanondemand.com), a Kaffo Technologies company.</p>
   </div>
 </footer>
+<script src="/crafty-notify.js" defer></script>
 <script src="/crafty-reviews.js" defer></script>
 </body>
 </html>`,
@@ -68,11 +69,11 @@ export const stars = (rating: number) =>
   `<span class="rv-stars" role="img" aria-label="${rating} out of 5 stars">${"★".repeat(Math.round(rating))}<span class="rv-off">${"★".repeat(5 - Math.round(rating))}</span></span>`;
 
 /** Five radios drawn as stars. They are listed 5 to 1 so CSS can fill every star up to the chosen one. */
-export const starPicker = (legend: string, checked = 0) =>
+export const starPicker = (legend: string, id = "star") =>
   `<fieldset class="rv-pick"><legend>${esc(legend)}</legend><div>${[5, 4, 3, 2, 1]
     .map(
       (n) =>
-        `<input type="radio" name="rating" id="star${n}" value="${n}" required${n === checked ? " checked" : ""}><label for="star${n}"><span class="sr">${n} out of 5</span><span aria-hidden="true">★</span></label>`,
+        `<input type="radio" name="rating" id="${id}${n}" value="${n}" required><label for="${id}${n}"><span class="sr">${n} out of 5</span><span aria-hidden="true">★</span></label>`,
     )
     .join("")}</div></fieldset>`;
 
@@ -94,7 +95,7 @@ export type ShownReview = {
   customerName: string;
   rating: number;
   comment: string;
-  confirmedAt: Date | null;
+  createdAt: Date;
   onTime: boolean | null;
   protectiveGear: boolean | null;
   rightTools: boolean | null;
@@ -105,9 +106,7 @@ export const reviewItem = (r: ShownReview, reportable = true) => {
   const chips = QUESTIONS.map(([field, , yes, no]) =>
     r[field] === null ? "" : `<span class="chip${r[field] ? "" : " chip-off"}">${r[field] ? yes : no}</span>`,
   ).join("");
-  const when = r.confirmedAt
-    ? r.confirmedAt.toLocaleDateString("en-US", { month: "long", year: "numeric", timeZone: "America/Chicago" })
-    : "";
+  const when = r.createdAt.toLocaleDateString("en-US", { month: "long", year: "numeric", timeZone: "America/Chicago" });
   return `<li class="rv-item"><p class="rv-head">${stars(r.rating)} <b>${esc(publicName(r.customerName))}</b> <span class="help">${esc(when)}</span></p><p class="rv-text">${esc(r.comment)}</p>${
     chips ? `<div class="chips">${chips}</div>` : ""
   }${reportable ? `<button type="button" class="linkbtn rv-report" data-report="${esc(r.id)}">Report this review</button>` : ""}</li>`;
@@ -141,7 +140,7 @@ export function profilePage(p: Profile): Response {
 
   return shell(
     `${name}, ${p.trades[0] ?? "skilled worker"}`,
-    `${p.example ? `<section class="wrap page-head"><p class="note">Example profile. It shows how reviews will look on a worker’s page. Nothing you type here is sent.</p></section>` : ""}
+    `${p.example ? `<section class="wrap page-head"><p class="note">Example profile. Nothing you type here is sent. <a href="/chat/example">Try the example chat</a> to see how reviews open.</p></section>` : ""}
 <section class="wrap profile">
   ${photos}
   <div class="p-main">
@@ -150,39 +149,85 @@ export function profilePage(p: Profile): Response {
     ${p.emailVerified ? '<div class="chips"><span class="chip">Email verified</span></div>' : ""}
     ${summary}
     ${p.about ? `<h2>About</h2><p>${esc(p.about)}</p>` : ""}
-    <p class="p-actions"><a class="btn btn-orange" href="#review">Write a review</a></p>
+    <p class="p-actions"><a class="btn btn-orange" href="#review">Message ${esc(name)}</a></p>
   </div>
 </section>
 <section class="wrap narrow rv-block" aria-labelledby="rv-h">
   <h2 id="rv-h" class="serif">Reviews</h2>
-  ${count ? `<ul class="rv-list">${p.reviews.map((r) => reviewItem(r, !p.example)).join("")}</ul>` : `<p>No reviews yet. If ${esc(name)} did a job for you, you can write the first one.</p>`}
+  ${count ? `<ul class="rv-list">${p.reviews.map((r) => reviewItem(r, !p.example)).join("")}</ul>` : `<p>No reviews yet. Reviews open after a chat on Crafty.</p>`}
   <p class="rv-out" data-report-out aria-live="polite"></p>
 </section>
-<section class="wrap narrow" id="review" aria-labelledby="wr-h">
-  <h2 id="wr-h" class="serif">Review ${esc(name)}</h2>
-  <form class="form card-form" data-api="/api/reviews"${ex}>
+<section class="wrap narrow rv-own" id="review" aria-labelledby="wr-h">
+  <h2 id="wr-h" class="serif">Message ${esc(name)}</h2>
+  <p class="help">Chat here on Crafty. You can review each other once you’ve each sent ${MESSAGES_NEEDED} messages. No account or email needed.</p>
+  <form class="form card-form" data-api="/api/chats" data-store="chat"${ex}>
     <input type="hidden" name="workerId" value="${esc(p.id)}">
-    ${starPicker("Your rating")}
-    <label>Your comment<textarea name="comment" rows="4" minlength="10" maxlength="1000" required placeholder="What did they do, and how did it go?"></textarea></label>
-    ${quickForm()}
-    <div class="two">
-      <label>Your name<input name="name" autocomplete="name" maxlength="80" required></label>
-      <label>Your email<input name="email" type="email" autocomplete="email" maxlength="200" required></label>
-    </div>
-    <p class="help">Your first name and last initial show with the review. Your email never shows. We email you a link, and the review shows only after you publish it from there. Please leave out links and phone numbers.</p>
+    <label>Your first name<input name="name" autocomplete="given-name" minlength="2" maxlength="80" required></label>
+    <label>Your message<textarea name="message" rows="3" maxlength="1000" required placeholder="What do you need done, and when?"></textarea></label>
+    <p class="help">Your chat is saved in this browser. Please leave out links and phone numbers.</p>
     <p class="rv-trap" aria-hidden="true"><label>Website<input name="website" tabindex="-1" autocomplete="off"></label></p>
-    <button class="btn btn-orange" type="submit">Send review</button>
+    <button class="btn btn-orange" type="submit">Send message</button>
     <p class="rv-out" data-out aria-live="polite"></p>
   </form>
-</section>
-<section class="wrap narrow rv-own">
-  <h2>Are you ${esc(name)}?</h2>
-  <p class="help">After a job you can rate the customer too. It’s private: it never shows on the site.</p>
-  <form data-api="/api/reviews/worker-link"${ex}>
-    <input type="hidden" name="workerId" value="${esc(p.id)}">
-    <button class="btn btn-ghost" type="submit">Email me my private link</button>
-    <p class="rv-out" data-out aria-live="polite"></p>
+</section>`,
+  );
+}
+
+/** The chat page. The browser reads its private key from the address and fills this in. */
+export function chatPage(demo = false): Response {
+  return shell(
+    demo ? "Example chat" : "Your chat",
+    `${demo ? '<section class="wrap narrow page-head"><p class="note">Example chat. It stays in this browser tab: nothing is sent or saved. Send 3 messages as each side to see what opens.</p></section>' : ""}
+<section class="wrap narrow rv-own" data-chat${demo ? ' data-demo="1"' : ""}>
+  <h1 class="serif" data-title>Your chat</h1>
+  <p class="rv-progress" data-progress aria-live="polite"></p>
+  ${demo ? '<p class="rv-as"><label><input type="radio" name="as" value="customer" checked> Write as the customer</label> <label><input type="radio" name="as" value="worker"> Write as the worker</label></p>' : ""}
+  <ul class="rv-chat" data-messages aria-live="polite"></ul>
+  <form class="rv-send" data-send>
+    <label class="sr" for="rv-text">Your message</label>
+    <textarea id="rv-text" name="text" rows="2" maxlength="1000" required placeholder="Write a message"></textarea>
+    <button class="btn btn-orange" type="submit">Send</button>
   </form>
+  <p class="rv-out" data-chat-out aria-live="polite"></p>
+  <div data-rate="customer" hidden>
+    <h2 class="serif" data-rate-title>Write a review</h2>
+    <form class="form card-form" data-api="/api/reviews"${demo ? ' data-example="1"' : ""}>
+      <input type="hidden" name="t">
+      ${starPicker("Your rating")}
+      <label>Your comment<textarea name="comment" rows="4" minlength="10" maxlength="1000" required placeholder="What did they do, and how did it go?"></textarea></label>
+      ${quickForm()}
+      <p class="help">Your first name and last initial show with the review.</p>
+      <button class="btn btn-orange" type="submit">Publish review</button>
+      <p class="rv-out" data-out aria-live="polite"></p>
+    </form>
+  </div>
+  <div data-rate="worker" hidden>
+    <h2 class="serif" data-rate-title>Rate this customer</h2>
+    <p class="help">Private. It never shows on the site, and the customer doesn’t see it.</p>
+    <form class="form card-form" data-api="/api/customer-ratings"${demo ? ' data-example="1"' : ""}>
+      <input type="hidden" name="t">
+      ${starPicker("Your rating of this customer", "crating")}
+      <label>Note <span class="help">(optional)</span><textarea name="comment" rows="3" maxlength="1000" placeholder="Paid on time, clear about the job, cancelled at the door…"></textarea></label>
+      <button class="btn btn-orange" type="submit">Save rating</button>
+      <p class="rv-out" data-out aria-live="polite"></p>
+    </form>
+  </div>
+  <p class="rv-reviewed" data-rated hidden></p>
+  ${demo ? "" : '<p class="help">To come back from another device, bookmark this page or keep its address. Anyone who has it can read the chat.</p><button type="button" class="linkbtn rv-report" data-end>End this chat</button>'}
+</section>`,
+  );
+}
+
+/** A worker's list of chats, filled in by the browser from their private key. */
+export function inboxPage(): Response {
+  return shell(
+    "Your chats",
+    `<section class="wrap narrow rv-own" data-inbox>
+  <h1 class="serif">Your chats</h1>
+  <p class="help">Chats with customers show here. You can rate a customer once you’ve each sent ${MESSAGES_NEEDED} messages.</p>
+  <ul class="rv-list" data-list></ul>
+  <p class="rv-out" data-inbox-out aria-live="polite">One moment…</p>
+  <p><a data-page-link hidden>See your public page</a></p>
 </section>`,
   );
 }

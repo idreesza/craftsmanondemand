@@ -195,3 +195,10 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mount);
   else mount();
 })();
+
+// On-site notifications for customer and worker chats (see crafty-notify.js).
+if (!window.craftyNotify && !document.querySelector('script[src="/crafty-notify.js"]')) {
+  const s = document.createElement('script');
+  s.src = '/crafty-notify.js';
+  document.head.append(s);
+}

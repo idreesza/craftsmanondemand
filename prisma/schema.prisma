@@ -103,6 +103,7 @@ model Worker {
   photos                 WorkerPhoto[]
   reviews                WorkerReview[]
   customerRatings        CustomerRating[]
+  conversations          Conversation[]
 
   @@index([zipcode])
 }
@@ -148,47 +149,71 @@ model WorkerTrade {
 }
 
 // ---------------------------------------------------------------------------
-// Reviews. Additive only. A customer's review of a worker shows only after the
-// customer confirms it from their email. A worker's rating of a customer is
-// private and never shown on the site.
+// Chat and reviews. Additive only. A customer and a worker chat on the site;
+// reviews open for both once each has sent a few messages. The customer needs
+// no account or email: their browser keeps a signed link to the chat.
+// A worker's rating of a customer is private and never shown on the site.
 // ---------------------------------------------------------------------------
 
-model WorkerReview {
-  id             String    @id @default(cuid())
+model Conversation {
+  id             String          @id @default(cuid())
   workerId       String
-  worker         Worker    @relation(fields: [workerId], references: [id], onDelete: Cascade)
+  worker         Worker          @relation(fields: [workerId], references: [id], onDelete: Cascade)
   customerName   String
-  customerEmail  String // never shown on the site
-  customerKey    String // normalized email: one review per customer per worker
+  customerSeenAt DateTime?
+  workerSeenAt   DateTime?
+  endedAt        DateTime? // either side can end the chat; no more messages after that
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+  messages       ChatMessage[]
+  review         WorkerReview?
+  customerRating CustomerRating?
+
+  @@index([workerId, updatedAt])
+}
+
+model ChatMessage {
+  id             String       @id @default(cuid())
+  conversationId String
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  fromWorker     Boolean
+  text           String
+  createdAt      DateTime     @default(now())
+
+  @@index([conversationId, createdAt])
+}
+
+model WorkerReview {
+  id             String       @id @default(cuid())
+  workerId       String
+  worker         Worker       @relation(fields: [workerId], references: [id], onDelete: Cascade)
+  conversationId String       @unique // one review per chat
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  customerName   String
   rating         Int // 1 to 5
   comment        String
   onTime         Boolean?
   protectiveGear Boolean?
   rightTools     Boolean?
   organized      Boolean?
-  confirmedAt    DateTime? // nothing shows before this is set
   reportedAt     DateTime?
   hiddenAt       DateTime?
-  createdAt      DateTime  @default(now())
+  createdAt      DateTime     @default(now())
 
-  @@unique([workerId, customerKey])
-  @@index([workerId, confirmedAt])
+  @@index([workerId, createdAt])
 }
 
 model CustomerRating {
-  id            String   @id @default(cuid())
-  workerId      String
-  worker        Worker   @relation(fields: [workerId], references: [id], onDelete: Cascade)
-  customerName  String
-  customerEmail String
-  customerKey   String
-  rating        Int // 1 to 5
-  comment       String?
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
-
-  @@unique([workerId, customerKey])
-  @@index([customerKey])
+  id             String       @id @default(cuid())
+  workerId       String
+  worker         Worker       @relation(fields: [workerId], references: [id], onDelete: Cascade)
+  conversationId String       @unique
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  customerName   String
+  rating         Int // 1 to 5
+  comment        String?
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
 }
 
 // One row per limited action, so the limits hold across serverless instances.

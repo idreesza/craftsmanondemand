@@ -66,12 +66,17 @@ export function escapeHtml(s: string) {
 const firstName = (fullName: string) => fullName.trim().split(/\s+/)[0] || fullName;
 
 /** Confirmation to a worker who just signed up, with the link that verifies their email. */
-export async function sendWorkerWelcome(to: string, fullName: string, verifyUrl: string | null, pageUrl?: string) {
+export async function sendWorkerWelcome(to: string, fullName: string, verifyUrl: string | null, pageUrl?: string, chatsUrl?: string) {
   const first = firstName(fullName);
   const pageHtml = pageUrl
-    ? `<p>Your page, where customers can review you: <a href="${escapeHtml(pageUrl)}">${escapeHtml(pageUrl)}</a><br>Send it to customers after a job.</p>`
+    ? `<p>Your page, where customers can message you: <a href="${escapeHtml(pageUrl)}">${escapeHtml(pageUrl)}</a><br>After you've chatted on Crafty, you can review each other.</p>`
     : "";
-  const pageText = pageUrl ? `Your page, where customers can review you (send it to them after a job):\n${pageUrl}\n\n` : "";
+  const chatsHtml = chatsUrl
+    ? `<p><a href="${escapeHtml(chatsUrl)}">Your messages</a> (a private link, just for you: keep this email)</p>`
+    : "";
+  const pageText =
+    (pageUrl ? `Your page, where customers can message you (after you've chatted, you can review each other):\n${pageUrl}\n\n` : "") +
+    (chatsUrl ? `Your messages (a private link, just for you: keep this email):\n${chatsUrl}\n\n` : "");
   const verifyHtml = verifyUrl
     ? `<p>Verifying your email is optional. When Crafty lists workers, those with a verified email will rank higher.</p>
 <p><a href="${escapeHtml(verifyUrl)}" style="display:inline-block;background:#1f4d3a;color:#ffffff;padding:12px 22px;border-radius:999px;text-decoration:none;font-weight:bold">Verify my email</a></p>
@@ -85,6 +90,7 @@ export async function sendWorkerWelcome(to: string, fullName: string, verifyUrl:
 <p>Thanks for creating your free profile on Crafty. Your first 6 months are free, and there are no lead fees.</p>
 ${verifyHtml}
 ${pageHtml}
+${chatsHtml}
 <p>Crafty by CraftsmanOnDemand</p>`,
     text: `Hi ${first},\n\nThanks for creating your free profile on Crafty. Your first 6 months are free, and there are no lead fees.\n\n${verifyText}${pageText}Crafty by CraftsmanOnDemand`,
   });

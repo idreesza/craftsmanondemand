@@ -1,13 +1,13 @@
-// Review rules with no dependencies beyond Node, so they can be tested on their own.
+// Review and chat rules with no dependencies beyond Node, so they can be tested on their own.
 import { createHmac, timingSafeEqual } from "node:crypto";
 
-/** One person, one key: drops "+tag" and, for Gmail, dots, so aliases can't add extra reviews. */
-export function emailKey(email: string): string {
-  const [local = "", domain = ""] = email.trim().toLowerCase().split("@");
-  let name = local.split("+")[0];
-  const host = domain === "googlemail.com" ? "gmail.com" : domain;
-  if (host === "gmail.com") name = name.replace(/\./g, "");
-  return `${name}@${host}`;
+/** Reviews open for both sides once each has sent this many messages. */
+export const MESSAGES_NEEDED = 3;
+
+export function progress(messages: { fromWorker: boolean }[]) {
+  const worker = messages.filter((m) => m.fromWorker).length;
+  const customer = messages.length - worker;
+  return { customer, worker, need: MESSAGES_NEEDED, open: customer >= MESSAGES_NEEDED && worker >= MESSAGES_NEEDED };
 }
 
 /** "Maria Gonzalez" shows as "Maria G." */
@@ -18,7 +18,7 @@ export function publicName(fullName: string): string {
   return `${parts[0]} ${Array.from(parts[parts.length - 1])[0].toUpperCase()}.`;
 }
 
-/** Comments can't carry links, email addresses or phone numbers. */
+/** Messages and comments can't carry links, email addresses or phone numbers. */
 export function hasContactOrLink(text: string): boolean {
   return (
     /https?:|www\./i.test(text) ||
@@ -34,9 +34,10 @@ export function average(ratings: number[]): number {
   return Math.round((ratings.reduce((a, b) => a + b, 0) / ratings.length) * 10) / 10;
 }
 
-// Signed links: nothing is stored for the link itself. `bind` ties a link to
-// the exact content it was made for (an email address, a review's wording).
-export type LinkKind = "confirm" | "worker" | "remove";
+// Signed links: nothing is stored for the link itself. "chat-customer" and
+// "chat-worker" name one chat and one side of it, "worker" a worker's list of
+// chats, "remove" a reported review. `bind` ties a link to the worker's email.
+export type LinkKind = "chat-customer" | "chat-worker" | "worker" | "remove";
 
 const mac = (secret: string, kind: LinkKind, id: string, expires: number, bind: string) =>
   createHmac("sha256", `crafty-reviews:${secret}`).update(`${kind}\n${id}\n${expires}\n${bind}`).digest("base64url");

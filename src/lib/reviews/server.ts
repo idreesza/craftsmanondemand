@@ -1,5 +1,5 @@
 import { createHmac } from "node:crypto";
-import type { NextRequest } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { sendEmail, escapeHtml } from "@/lib/email";
 import { site } from "@/lib/site";
@@ -12,6 +12,12 @@ export function secret(): string | null {
 
 const HOUR = 60 * 60 * 1000;
 export const DAY = 24 * HOUR;
+
+export const bad = (message: string, status = 422) => NextResponse.json({ error: message }, { status });
+
+/** Previews share the live database, so they save nothing. */
+export const previewOnly = () =>
+  process.env.VERCEL_ENV === "preview" ? bad("This is the preview, so nothing is saved or sent.", 403) : null;
 
 /** True while `key` has had fewer than `max` tries inside the window; counts this one. */
 export async function allow(key: string, max: number, windowMs: number): Promise<boolean> {
@@ -42,69 +48,21 @@ export async function readJson(req: NextRequest): Promise<Record<string, unknown
   }
 }
 
-const button = (url: string, label: string) =>
-  `<p><a href="${escapeHtml(url)}" style="display:inline-block;background:#1f4d3a;color:#ffffff;padding:12px 22px;border-radius:999px;text-decoration:none;font-weight:bold">${escapeHtml(label)}</a></p>`;
+export const text = (value: unknown, max: number) => (typeof value === "string" ? value.trim().slice(0, max + 1) : "");
 
-async function send(to: string, subject: string, lines: (string | { url: string; label: string })[]) {
-  const html = lines.map((l) => (typeof l === "string" ? `<p>${escapeHtml(l)}</p>` : button(l.url, l.label))).join("\n");
-  const text = lines.map((l) => (typeof l === "string" ? l : `${l.label}: ${l.url}`)).join("\n\n");
-  return sendEmail({ to, subject, html, text });
+export function rating(value: unknown): number | null {
+  const n = Number(value);
+  return Number.isInteger(n) && n >= 1 && n <= 5 ? n : null;
 }
 
-// The customer's emails say nothing a stranger typed, so the form can't be used to mail text to people.
-export function sendConfirmReview(to: string, workerName: string, token: string) {
-  const who = publicName(workerName);
-  return send(to, `Publish your review of ${who} on Crafty`, [
-    `Someone, hopefully you, wrote a review of ${who} on Crafty with this email address.`,
-    "It does not show on the site until you open this page, read it over and publish it.",
-    { url: `${site.domain}/review/confirm?t=${encodeURIComponent(token)}`, label: "Read and publish my review" },
-    "If this wasn't you, ignore this email and nothing will be published.",
-    "Crafty by CraftsmanOnDemand",
-  ]);
-}
-
-export function sendAlreadyReviewed(to: string, workerName: string) {
-  const who = publicName(workerName);
-  return send(to, `You already reviewed ${who} on Crafty`, [
-    `There is already a review of ${who} from this email address, so we didn't add another one.`,
-    `To change or remove it, write to ${site.supportEmail}.`,
-    "Crafty by CraftsmanOnDemand",
-  ]);
-}
-
-export function sendNewReview(
-  to: string,
-  r: { customerName: string; rating: number; comment: string },
-  profileUrl: string,
-  rateUrl: string,
-) {
-  const who = publicName(r.customerName);
-  return send(to, `${who} reviewed your work on Crafty`, [
-    `${who} gave you ${r.rating} out of 5:`,
-    r.comment,
-    { url: profileUrl, label: "See it on your page" },
-    `Now it's your turn: how was ${who} as a customer? Your answer is private and never shows on the site.`,
-    { url: rateUrl, label: "Rate this customer" },
-    "Crafty by CraftsmanOnDemand",
-  ]);
-}
-
-export function sendRateLink(to: string, rateUrl: string) {
-  return send(to, "Your private link to rate a customer on Crafty", [
-    "Use this link after a job to rate the customer. What you write is private and never shows on the site.",
-    { url: rateUrl, label: "Rate a customer" },
-    "The link is just for you and works for 30 days. If you didn't ask for it, ignore this email.",
-    "Crafty by CraftsmanOnDemand",
-  ]);
-}
-
+// The only email reviews send: a visitor reported one, and the owner has to see it.
 export function sendReport(r: { customerName: string; rating: number; comment: string }, profileUrl: string, removeUrl: string) {
   const to = process.env.REVIEW_REPORT_EMAIL || process.env.LEAD_NOTIFICATION_EMAIL || site.supportEmail;
-  return send(to, "A review on Crafty was reported", [
-    `A visitor reported this review by ${publicName(r.customerName)} (${r.rating} out of 5):`,
-    r.comment,
-    { url: profileUrl, label: "See the worker's page" },
-    { url: removeUrl, label: "Remove this review" },
-    "If the review is fair, do nothing and it stays.",
-  ]);
+  const intro = `A visitor reported this review by ${publicName(r.customerName)} (${r.rating} out of 5):`;
+  return sendEmail({
+    to,
+    subject: "A review on Crafty was reported",
+    html: `<p>${escapeHtml(intro)}</p><p>${escapeHtml(r.comment)}</p><p><a href="${escapeHtml(profileUrl)}">See the worker's page</a></p><p><a href="${escapeHtml(removeUrl)}">Remove this review</a></p><p>If the review is fair, do nothing and it stays.</p>`,
+    text: `${intro}\n\n${r.comment}\n\nSee the worker's page: ${profileUrl}\n\nRemove this review: ${removeUrl}\n\nIf the review is fair, do nothing and it stays.`,
+  });
 }
