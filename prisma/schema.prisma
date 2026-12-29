@@ -101,6 +101,8 @@ model Worker {
   updatedAt              DateTime      @updatedAt
   trades                 WorkerTrade[]
   photos                 WorkerPhoto[]
+  reviews                WorkerReview[]
+  customerRatings        CustomerRating[]
 
   @@index([zipcode])
 }
@@ -143,4 +145,57 @@ model WorkerTrade {
 
   @@unique([workerId, tradeSlug])
   @@index([tradeSlug])
+}
+
+// ---------------------------------------------------------------------------
+// Reviews. Additive only. A customer's review of a worker shows only after the
+// customer confirms it from their email. A worker's rating of a customer is
+// private and never shown on the site.
+// ---------------------------------------------------------------------------
+
+model WorkerReview {
+  id             String    @id @default(cuid())
+  workerId       String
+  worker         Worker    @relation(fields: [workerId], references: [id], onDelete: Cascade)
+  customerName   String
+  customerEmail  String // never shown on the site
+  customerKey    String // normalized email: one review per customer per worker
+  rating         Int // 1 to 5
+  comment        String
+  onTime         Boolean?
+  protectiveGear Boolean?
+  rightTools     Boolean?
+  organized      Boolean?
+  confirmedAt    DateTime? // nothing shows before this is set
+  reportedAt     DateTime?
+  hiddenAt       DateTime?
+  createdAt      DateTime  @default(now())
+
+  @@unique([workerId, customerKey])
+  @@index([workerId, confirmedAt])
+}
+
+model CustomerRating {
+  id            String   @id @default(cuid())
+  workerId      String
+  worker        Worker   @relation(fields: [workerId], references: [id], onDelete: Cascade)
+  customerName  String
+  customerEmail String
+  customerKey   String
+  rating        Int // 1 to 5
+  comment       String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@unique([workerId, customerKey])
+  @@index([customerKey])
+}
+
+// One row per limited action, so the limits hold across serverless instances.
+model ReviewThrottle {
+  id        String   @id @default(cuid())
+  key       String
+  createdAt DateTime @default(now())
+
+  @@index([key, createdAt])
 }

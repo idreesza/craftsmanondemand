@@ -28,6 +28,13 @@ export default function PrivacyPage() {
           application.
         </p>
         <p className="mt-4 text-ink-soft">
+          Workers have a page showing their first name and last initial, trades, work photos and
+          reviews. If you review a worker, your first name, last initial, rating and comment show on
+          that page after you confirm by email; your email address is not shown. A worker can also
+          privately rate a customer. We keep that rating with the customer&apos;s name and email, it
+          never shows on the site, and it is visible to that worker and our team.
+        </p>
+        <p className="mt-4 text-ink-soft">
           We don&apos;t sell personal information to third parties. Information may be shared
           with service providers that help us operate the site (such as email delivery and
           hosting providers) solely to provide the service.

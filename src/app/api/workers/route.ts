@@ -92,7 +92,8 @@ export async function POST(req: NextRequest) {
     await sendWorkerWelcome(
       worker.email,
       data.fullName,
-      token ? `${site.domain}/api/verify-email?t=${encodeURIComponent(token)}` : null
+      token ? `${site.domain}/api/verify-email?t=${encodeURIComponent(token)}` : null,
+      `${site.domain}/pro/${worker.id}`
     );
 
     return NextResponse.json({ id: worker.id }, { status: 201 });
