@@ -24,7 +24,8 @@ export function hasContactOrLink(text: string): boolean {
     /https?:|www\./i.test(text) ||
     /[a-z0-9-]\.(com|net|org|io|co|us|biz|info|me|app|shop|xyz)\b/i.test(text) ||
     /\S@\S+\.\S/.test(text) ||
-    /(?:\d[\s().-]{0,2}){7,}/.test(text)
+    /(?:\d[\s().-]{0,2}){10,}/.test(text) || // a full number
+    /\b\d{3}[\s.-]\d{4}\b/.test(text) // a local one
   );
 }
 
