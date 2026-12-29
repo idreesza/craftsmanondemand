@@ -3,6 +3,7 @@ import { site } from "@/lib/site";
 import { CRAFTY_CATEGORIES, CRAFTY_TRADES } from "@/lib/crafty-trades";
 import { tradePages, tradeById, type TradePage } from "./trades";
 import { cities, metros, metroIntro, type City, type Metro } from "./cities";
+import jobPictures from "../job-pictures.json";
 
 export const CATS: [string, string][] = [
   ["home", "Home & building"], ["outdoor", "Outdoor & yard"], ["cleaning", "Cleaning"], ["moving", "Moving & hauling"],
@@ -20,7 +21,7 @@ export const headline = (t: TradePage) => t.h1.replace(/ (near you|for hire)$/, 
 export const DFW = { slug: "dallas-fort-worth-tx", name: "Dallas–Fort Worth" };
 type Place = typeof DFW;
 export const img = (t: TradePage, size: "" | "-480" = "", place: Place = DFW) =>
-  t.photo ?? `/img/trades/${t.slug}-in-${place.slug}${size}.webp`;
+  t.photo ? t.photo.replace(/\.webp$/, `${size}.webp`) : `/img/trades/${t.slug}-in-${place.slug}${size}.webp`;
 export const imgAlt = (t: TradePage, place: Place = DFW) =>
   `${headline(t)} in ${place.name}, TX: ${t.alt.charAt(0).toLowerCase()}${t.alt.slice(1)}`;
 
@@ -85,7 +86,7 @@ ${o.body}
   <div class="wrap foot-in">
     <p class="logo small"><span class="brand"><span>Craft<b>y</b></span><small>by CraftsmanOnDemand</small></span></p>
     <nav aria-label="Footer">
-      <a href="/find">Find a pro</a><a href="/services">All services</a><a href="/locations">Cities</a><a href="/request">Request a job</a><a href="/join">Join as a worker</a><a href="/how-it-works">How it works</a><a href="/blog">Blog</a><a href="/terms">Terms</a><a href="/privacy">Privacy</a>
+      <a href="/find">Find a pro</a><a href="/services">All services</a><a href="/jobs">All jobs</a><a href="/locations">Cities</a><a href="/request">Request a job</a><a href="/join">Join as a worker</a><a href="/how-it-works">How it works</a><a href="/blog">Blog</a><a href="/terms">Terms</a><a href="/privacy">Privacy</a>
     </nav>
     <p class="copy">Crafty is the short name for CraftsmanOnDemand (craftsmanondemand.com), a Kaffo Technologies company.</p>
   </div>
@@ -184,6 +185,7 @@ export function servicesHub() {
   const body = `<div class="wrap">${crumbNav(trail)}</div>
 <section class="wrap page-head"><h1 class="serif">Home and local services in Dallas–Fort Worth</h1>
 <p class="sub">${esc(description)} Pictures are AI-generated illustrations.</p>
+<p><a href="/jobs">See all ${jobPictures.length} jobs with pictures</a></p>
 ${chips(CRAFTY_CATEGORIES.map(([id, n]) => [n, `#${id}`]))}</section>
 ${CRAFTY_CATEGORIES.map(hubSection).join("")}
 <section class="wrap sband"><h2 class="serif">Don’t see your skill?</h2><p>Workers with any real skill can create a free profile.</p><a class="btn btn-green" href="/join">Create Free Profile <span aria-hidden="true">→</span></a></section>`;
@@ -197,6 +199,26 @@ ${CRAFTY_CATEGORIES.map(hubSection).join("")}
       crumbs(trail),
     ],
   });
+}
+
+// ---------- /jobs ----------
+export function jobsHub() {
+  const names = [...new Set(jobPictures.map((j) => j.category))];
+  const anchor = (n: string) => n.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+  const alt = (j: (typeof jobPictures)[number]) => `${j.name} in ${DFW.name}, TX: ${j.alt.charAt(0).toLowerCase()}${j.alt.slice(1)}`;
+  const title = "All jobs, with pictures, in Dallas–Fort Worth | Crafty";
+  const description = `${jobPictures.length} kinds of skilled work in Dallas–Fort Worth, each with a picture, from handyman and plumbing to tutoring and translation.`;
+  const trail: [string, string][] = [["Home", "/"], ["All jobs", "/jobs"]];
+  const jobCard = (j: (typeof jobPictures)[number]) =>
+    `<a class="tcard" href="${j.page ? `/services/${j.page}` : "/request"}"><img src="/img/jobs/${j.id}-480.webp" alt="${esc(alt(j))}" width="480" height="360" loading="lazy" decoding="async"><b>${esc(j.name)}</b><span>${j.page ? "See what it covers" : "Request a job"}</span></a>`;
+  const body = `<div class="wrap">${crumbNav(trail)}</div>
+<section class="wrap page-head"><h1 class="serif">Every job on Crafty, in pictures</h1>
+<p class="sub">${esc(description)} Pictures are AI-generated illustrations, not real jobs or Crafty members.</p>
+${chips(names.map((n) => [n, `#${anchor(n)}`]))}</section>
+${names
+  .map((n) => `<section class="wrap slist" id="${anchor(n)}"><h2 class="serif">${esc(n)}</h2>${grid(jobPictures.filter((j) => j.category === n).map(jobCard))}</section>`)
+  .join("")}`;
+  return page({ path: "/jobs", title, description, body, jsonLd: [crumbs(trail)] });
 }
 
 // ---------- /locations ----------

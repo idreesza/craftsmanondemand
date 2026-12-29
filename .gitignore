@@ -39,3 +39,6 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# job pictures, copied in at build time (scripts/fetch-job-pictures.mjs)
+/public/img/jobs/
