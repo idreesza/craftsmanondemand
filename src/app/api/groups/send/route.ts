@@ -1,8 +1,9 @@
-import { NextRequest, NextResponse } from "next/server";
+import { after, NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { hasContactOrLink } from "@/lib/reviews/rules";
 import { allow, bad, DAY, previewOnly, readJson, text } from "@/lib/reviews/server";
 import { member } from "@/lib/groups/server";
+import { watch } from "@/lib/groups/watch";
 
 /** One message to a group chat. */
 export async function POST(req: NextRequest) {
@@ -21,7 +22,9 @@ export async function POST(req: NextRequest) {
     if (!(await allow(`group:${me.id}`, 20, 60 * 60 * 1000)) || !(await allow(`group-day:${me.id}`, 60, DAY))) {
       return bad("That's a lot of messages. Please wait a little.", 429);
     }
-    await prisma.groupMessage.create({ data: { room: room.id, workerId: me.id, text: message } });
+    const sent = await prisma.groupMessage.create({ data: { room: room.id, workerId: me.id, text: message } });
+    // Runs after the answer has gone out, so posting never waits for it.
+    after(() => watch(sent.id));
     return NextResponse.json({ sent: true });
   } catch (err) {
     console.error("Failed to send group message:", err);

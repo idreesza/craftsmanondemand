@@ -41,6 +41,10 @@ export default function PrivacyPage() {
           We choose your chats from the ZIP code and trades you signed up with. You can delete your
           own messages from the chat; we keep a copy to handle complaints. If a worker reports a
           message, it can be hidden, and we can remove it or lock a worker out of group chats.
+          Group chat messages may also be read by an automated AI watcher that flags cursing and
+          rude or bad talk. For that, the message and the ones just before it are sent to our AI
+          provider, Anthropic, without your name. The watcher writes a short note on what
+          happened for our team. It never locks anyone out by itself.
         </p>
         <p className="mt-4 text-ink-soft">
           We don&apos;t sell personal information to third parties. Information may be shared

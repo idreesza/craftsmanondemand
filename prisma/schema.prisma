@@ -242,6 +242,13 @@ model GroupMessage {
   hiddenAt   DateTime?
   createdAt  DateTime      @default(now())
   reports    GroupReport[]
+  // Set when a report or the watcher wants the owner to look; cleared once they have.
+  attentionAt DateTime?
+  // What the automated watcher noted (src/lib/groups/watch.ts). It only flags.
+  flagKind    String?
+  flagSummary String?
+  flagWhy     String?
+  flagPeople  String[]     @default([])
 
   @@index([room, createdAt])
 }

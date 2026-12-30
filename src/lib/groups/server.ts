@@ -7,6 +7,12 @@ import { checkLink, linkId, publicName } from "@/lib/reviews/rules";
 import { secret } from "@/lib/reviews/server";
 import { roomsFor, type Room } from "./rooms";
 
+/** The password for /groups/watch. Unset or too short, the page stays closed. */
+export function ownerKey(): string | null {
+  const key = process.env.GROUP_OWNER_KEY || "";
+  return key.length >= 16 ? key : null;
+}
+
 /** This many different workers reporting a message hides it. */
 export const REPORTS_TO_HIDE = 3;
 
@@ -29,7 +35,8 @@ export async function lockedOutIds(): Promise<string[]> {
   return (await prisma.groupBan.findMany({ select: { workerId: true } })).map((b) => b.workerId);
 }
 
-// The only email group chats send, and only to the site owner: the first report on a message.
+// The only email group chats send, and only while /groups/watch has no password:
+// the first report on a message, to the site owner.
 export function sendGroupReport(m: { name: string; room: string; text: string; why: string }, removeUrl: string) {
   const to = process.env.REVIEW_REPORT_EMAIL || process.env.LEAD_NOTIFICATION_EMAIL || site.supportEmail;
   const intro = `A worker reported this post by ${publicName(m.name)} in ${m.room}. Reason: ${m.why}.`;

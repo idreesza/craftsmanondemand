@@ -57,11 +57,42 @@ export function examplePage(): Response {
   <div data-room>${roomBox}</div>
   <p class="rv-out" data-out aria-live="polite"></p>
   <div class="card-form" data-owner hidden>
-    <h2 class="serif">What you’d get as the owner</h2>
+    <h2 class="serif">What the owner gets</h2>
     <p data-owner-text></p>
     <p class="p-actions"><button type="button" class="btn btn-ghost btn-sm" data-owner-remove>Remove the message</button><button type="button" class="btn btn-orange btn-sm" data-owner-lock>Lock this worker out</button></p>
   </div>
+  <div class="card-form gc-sample">
+    <h2 class="serif">Example of a watcher note</h2>
+    <p class="help">Written by hand for this example, to show the layout. Only the owner sees these.</p>
+    <p><b>Rude talk</b> in Movers, Dallas–Fort Worth</p>
+    <p><b>What happened:</b> Example C. insulted Example B. after B. disagreed about lifting a piano.</p>
+    <p><b>Why:</b> A disagreement about how many people the job needs.</p>
+    <p><b>People involved:</b> Example C. (wrote it), Example B.</p>
+  </div>
   ${rules(true)}
 </section>${script}`,
+  );
+}
+
+/** The owner's page: what was reported or flagged, and who is locked out. */
+export function ownerPage(ready: boolean): Response {
+  return shell(
+    "Chat watch",
+    `<section class="wrap narrow rv-own" data-watch>
+  <h1 class="serif">Chat watch</h1>
+  ${
+    ready
+      ? `<p class="help">Reported and flagged group chat posts, for the owner. Nothing is emailed.</p>
+  <form class="form card-form" data-unlock>
+    <label>Owner password<input type="password" name="key" autocomplete="current-password" required></label>
+    <button class="btn btn-orange" type="submit">Open</button>
+  </form>
+  <p class="help" data-watcher></p>
+  <ul class="rv-list" data-list></ul>
+  <div data-locked></div>
+  <p class="rv-out" data-out aria-live="polite"></p>`
+      : '<p>Not set up yet. Add an owner password, GROUP_OWNER_KEY (16 characters or more), in the site’s settings in Vercel.</p>'
+  }
+</section>${ready ? '<script src="/crafty-owner.js" defer></script>' : ""}`,
   );
 }

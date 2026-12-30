@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { signLink } from "@/lib/reviews/rules";
 import { allow, bad, DAY, previewOnly, readJson, secret } from "@/lib/reviews/server";
-import { member, REPORTS_TO_HIDE, sendGroupReport } from "@/lib/groups/server";
+import { member, ownerKey, REPORTS_TO_HIDE, sendGroupReport } from "@/lib/groups/server";
 import { REPORT_REASONS, room as roomById } from "@/lib/groups/rooms";
 import { site } from "@/lib/site";
 
@@ -30,10 +30,11 @@ export async function POST(req: NextRequest) {
     if ((await prisma.groupReport.count({ where: { messageId: id } })) >= REPORTS_TO_HIDE) {
       await prisma.groupMessage.update({ where: { id }, data: { hiddenAt: new Date() } });
     }
-    // One email per message, however many times it is reported.
+    await prisma.groupMessage.update({ where: { id }, data: { attentionAt: new Date() } });
+    // One email per message, however many times it is reported, and none once the owner page is set up.
     const first = await prisma.groupMessage.updateMany({ where: { id, reportedAt: null }, data: { reportedAt: new Date() } });
     const key = secret();
-    if (first.count > 0 && key) {
+    if (first.count > 0 && key && !ownerKey()) {
       const token = signLink(key, "group-remove", id, 90);
       await sendGroupReport(
         { name: m.worker.fullName, room: roomById(m.room)?.name ?? m.room, text: m.text, why: `${reason[1]}${aboutPerson ? " (they reported the person too)" : ""}` },

@@ -91,7 +91,7 @@ export const RULES: [string, string][] = [
   ["Keep private details out", "No phone numbers, emails or links, and don't name or accuse a customer or another worker."],
   ["Set your own prices", "Don't agree on rates with other workers. That can break the law."],
 ];
-export const RULES_AFTER = "You can report a post or a person. A post that 3 workers report is hidden. We can remove any post, and lock anyone who breaks these rules out of group chats.";
+export const RULES_AFTER = "An automated AI watcher may also read messages and flag cursing or rude talk, even if nobody reports it. It only flags: a person decides who is locked out. You can report a post or a person. A post that 3 workers report is hidden. We can remove any post, and lock anyone who breaks these rules out of group chats.";
 
 export const REPORT_REASONS: [string, string][] = [
   ["cursing", "Cursing"],
