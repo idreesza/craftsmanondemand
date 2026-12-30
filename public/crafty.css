@@ -489,3 +489,15 @@ body{background:var(--bg)}
 .rv-send{display:flex;gap:8px;align-items:flex-end;margin-bottom:10px}
 .rv-send[hidden]{display:none}
 .rv-as{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:8px}
+
+/* Worker group chats */
+.gc-from{display:block;font-size:12px;font-weight:700;opacity:.75}
+.gc-act{display:block;margin-left:auto;border:0;background:none;color:inherit;opacity:.75;font-size:12px;text-decoration:underline;cursor:pointer;min-height:32px;padding:4px 0}
+.gc-rules{margin-top:16px;background:#fff;border:1px solid #eadfce;border-radius:18px;padding:10px 16px}
+.gc-rules summary{font-weight:700;cursor:pointer;min-height:32px}
+.gc-rules ol{margin:8px 0;padding-left:20px;display:grid;gap:6px}
+[data-room][hidden],.card-form[data-owner][hidden]{display:none}
+.gc-report{margin-top:6px;background:#fff;color:var(--ink);border-radius:12px;padding:10px;display:flex;flex-wrap:wrap;gap:8px;white-space:normal}
+.gc-report fieldset{border:0;padding:0;margin:0;flex-basis:100%}
+.gc-report legend{font-weight:700;padding:0}
+.gc-report label{display:flex;gap:8px;align-items:center;min-height:36px;flex-basis:100%}

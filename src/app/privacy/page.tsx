@@ -36,6 +36,13 @@ export default function PrivacyPage() {
           shows on the site, and is visible to that worker and our team.
         </p>
         <p className="mt-4 text-ink-soft">
+          Signed-up workers can use group chats for their trade and area. Your first name, last
+          initial and messages there are visible to the other workers in that chat and to our team.
+          We choose your chats from the ZIP code and trades you signed up with. You can delete your
+          own messages from the chat; we keep a copy to handle complaints. If a worker reports a
+          message, it can be hidden, and we can remove it or lock a worker out of group chats.
+        </p>
+        <p className="mt-4 text-ink-soft">
           We don&apos;t sell personal information to third parties. Information may be shared
           with service providers that help us operate the site (such as email delivery and
           hosting providers) solely to provide the service.

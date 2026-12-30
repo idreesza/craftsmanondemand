@@ -104,6 +104,7 @@ model Worker {
   reviews                WorkerReview[]
   customerRatings        CustomerRating[]
   conversations          Conversation[]
+  groupMessages          GroupMessage[]
 
   @@index([zipcode])
 }
@@ -223,4 +224,43 @@ model ReviewThrottle {
   createdAt DateTime @default(now())
 
   @@index([key, createdAt])
+}
+
+// ---------------------------------------------------------------------------
+// Worker group chats, one per trade group and metro (or state) area. Additive
+// only. A room is just its name ("movers.19100", see src/lib/groups/rooms.ts),
+// so there is no room table.
+// ---------------------------------------------------------------------------
+
+model GroupMessage {
+  id         String        @id @default(cuid())
+  room       String
+  workerId   String
+  worker     Worker        @relation(fields: [workerId], references: [id], onDelete: Cascade)
+  text       String
+  reportedAt DateTime?
+  hiddenAt   DateTime?
+  createdAt  DateTime      @default(now())
+  reports    GroupReport[]
+
+  @@index([room, createdAt])
+}
+
+// One report per worker per message. Three hide the message. Only the owner locks a person out.
+model GroupReport {
+  id          String       @id @default(cuid())
+  messageId   String
+  message     GroupMessage @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  workerId    String
+  reason      String // a key of REPORT_REASONS in src/lib/groups/rooms.ts
+  aboutPerson Boolean      @default(false) // the reporter asks to act on the person, not only the post
+  createdAt   DateTime     @default(now())
+
+  @@unique([messageId, workerId])
+}
+
+// A worker the owner locked out of group chats. Their messages don't show while locked out.
+model GroupBan {
+  workerId  String   @id
+  createdAt DateTime @default(now())
 }

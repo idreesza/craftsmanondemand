@@ -37,7 +37,7 @@ export function average(ratings: number[]): number {
 // Signed links: nothing is stored for the link itself. "chat-customer" and
 // "chat-worker" name one chat and one side of it, "worker" a worker's list of
 // chats, "remove" a reported review. `bind` ties a link to the worker's email.
-export type LinkKind = "chat-customer" | "chat-worker" | "worker" | "remove";
+export type LinkKind = "chat-customer" | "chat-worker" | "worker" | "remove" | "group-remove";
 
 const mac = (secret: string, kind: LinkKind, id: string, expires: number, bind: string) =>
   createHmac("sha256", `crafty-reviews:${secret}`).update(`${kind}\n${id}\n${expires}\n${bind}`).digest("base64url");

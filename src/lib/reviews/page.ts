@@ -225,6 +225,7 @@ export function inboxPage(): Response {
     `<section class="wrap narrow rv-own" data-inbox>
   <h1 class="serif">Your chats</h1>
   <p class="help">Chats with customers show here. You can rate a customer once you’ve each sent ${MESSAGES_NEEDED} messages.</p>
+  <p><a class="btn btn-ghost btn-sm" href="/groups">Your group chats</a></p>
   <ul class="rv-list" data-list></ul>
   <p class="rv-out" data-inbox-out aria-live="polite">One moment…</p>
   <p><a data-page-link hidden>See your public page</a></p>

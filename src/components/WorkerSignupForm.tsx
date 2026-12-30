@@ -163,6 +163,9 @@ export function WorkerSignupForm({ locale, dict }: { locale: JoinLocale; dict: J
             {mine.inbox && (
               <a className="underline" href={`/chats#${mine.inbox}`}>Your messages</a>
             )}
+            {mine.inbox && (
+              <a className="underline" href="/groups">Group chats</a>
+            )}
           </p>
         )}
       </div>
