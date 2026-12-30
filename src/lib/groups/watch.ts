@@ -1,9 +1,12 @@
 // The automated chat watcher. It reads each new group message with the few before
 // it, and flags cursing, rude or bad talk for the owner. It only flags: it never
-// hides a message or locks anyone out. Off unless ANTHROPIC_API_KEY is set (each
-// check costs money), and any failure just leaves the message unflagged.
+// hides a message or locks anyone out. From messages that are fine it may also
+// note what workers find good or bad, for ideas.ts. Off unless ANTHROPIC_API_KEY
+// is set (each check costs money), and any failure just leaves the message alone.
 import { prisma } from "@/lib/prisma";
-import { RULES, room } from "./rooms";
+import { hasContactOrLink } from "@/lib/reviews/rules";
+import { RULES, room, GROUP_LIST } from "./rooms";
+import { draftWhenEnough } from "./ideas";
 
 const MODEL = process.env.WATCH_MODEL || "claude-haiku-5-5";
 const KINDS = ["cursing", "rude", "adult", "other", "none"] as const;
@@ -21,22 +24,38 @@ For a flagged message, write for the site owner in plain English:
 - summary: what happened, in one or two sentences, without repeating curse words.
 - why: what seems to have led to it, from the chat alone. Say "Not clear from the chat" if it isn't.
 - people: the labels of everyone involved in the exchange, including the writer.
-For a message that is fine, set flag to false, kind to "none" and leave the rest empty.`;
+For a message that is fine, set flag to false, kind to "none" and leave summary, why and people empty.
+
+Separately, only for a message that is fine: if it says something that could improve the site, its FAQ, its surveys or its blog, set noteType to "good" (something that works well or that workers like) or "bad" (a problem, a confusion, an unanswered question or a wish) and write note: one sentence in plain English, in your own words. A note must never hold a name, a company, a place smaller than a state, a phone number, email or link, a quote from the chat, or anything about a person's health, money troubles, legal or immigration matters or private life. It is about the work or the site, not about who said it. Otherwise set noteType to "none" and note to "".`;
 
 const SCHEMA = {
   type: "object",
   additionalProperties: false,
-  required: ["flag", "kind", "summary", "why", "people"],
+  required: ["flag", "kind", "summary", "why", "people", "noteType", "note"],
   properties: {
     flag: { type: "boolean" },
     kind: { type: "string", enum: KINDS },
     summary: { type: "string" },
     why: { type: "string" },
     people: { type: "array", items: { type: "string" } },
+    noteType: { type: "string", enum: ["good", "bad", "none"] },
+    note: { type: "string" },
   },
 };
 
-type Verdict = { flag: boolean; kind: (typeof KINDS)[number]; summary: string; why: string; people: string[] };
+type Verdict = { flag: boolean; kind: (typeof KINDS)[number]; summary: string; why: string; people: string[]; noteType?: string; note?: string };
+
+const words = (s: string) => s.toLowerCase().match(/[\p{L}\p{N}']+/gu) ?? [];
+
+/** A last check on the model: a note with contact details, a chat label or a copied run of words is dropped. */
+export function safeNote(note: string, message: string): string | null {
+  const text = note.trim();
+  if (!text || text.length > 300 || hasContactOrLink(text) || /\bworker \d/i.test(text)) return null;
+  const said = ` ${words(message).join(" ")} `;
+  const own = words(text);
+  for (let i = 0; i + 6 <= own.length; i++) if (said.includes(` ${own.slice(i, i + 6).join(" ")} `)) return null;
+  return text;
+}
 
 export async function watch(messageId: string): Promise<void> {
   const key = process.env.ANTHROPIC_API_KEY;
@@ -78,7 +97,15 @@ export async function watch(messageId: string): Promise<void> {
       const text = (data.content || []).map((b: { type: string; text?: string }) => (b.type === "text" ? b.text : "")).join("");
       verdict = JSON.parse(text) as Verdict;
     }
-    if (verdict.flag !== true) return;
+    if (verdict.flag !== true) {
+      const note = verdict.noteType === "good" || verdict.noteType === "bad" ? safeNote(String(verdict.note || ""), last.text) : null;
+      if (note) {
+        const group = GROUP_LIST.find((g) => g.key === last.room.split(".")[0])?.name ?? "Other skills";
+        await prisma.groupNote.create({ data: { sentiment: verdict.noteType!, trade: group, text: note } });
+        await draftWhenEnough();
+      }
+      return;
+    }
 
     const involved = new Set([last.workerId]);
     for (const p of Array.isArray(verdict.people) ? verdict.people : []) {

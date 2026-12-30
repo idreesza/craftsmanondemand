@@ -81,7 +81,43 @@
       actions.append(...body.locked.map(lockButton));
       locked.append(el('h2', 'Locked out', 'serif'), actions);
     }
-    out.textContent = body.items.length ? '' : 'Nothing waiting for you.';
+    showIdeas(body);
+    out.textContent = body.drafted === false ? 'No ideas were drafted this time. Please try again later.' : body.items.length ? '' : 'Nothing waiting for you.';
+  }
+
+  const IDEAS = { faq: 'FAQ entry', survey: 'Questionnaire', experience: 'Site experience', blog: 'Blog post' };
+
+  function showIdeas(body) {
+    const ideas = $('[data-ideas]');
+    ideas.replaceChildren(el('h2', 'Ideas from the chats', 'serif'), el('p', 'Drafts only. Approving one files it here; nothing on the site changes.', 'help'));
+    if (body.notesWaiting && body.watcher) {
+      const actions = el('p', undefined, 'p-actions');
+      actions.append(button(`Draft ideas from ${body.notesWaiting} new ${body.notesWaiting === 1 ? 'note' : 'notes'}`, { action: 'draft' }));
+      ideas.append(actions);
+    }
+    if (!body.ideas.length) ideas.append(el('p', 'No ideas yet.', 'help'));
+    const list = el('ul', undefined, 'rv-list');
+    body.ideas.forEach((i) => {
+      const li = el('li', undefined, 'rv-item');
+      li.append(el('p', `${IDEAS[i.kind] || 'Idea'}${i.status === 'approved' ? ' · approved' : ''} · from ${i.noteCount} ${i.noteCount === 1 ? 'note' : 'notes'}`, 'help'));
+      li.append(line(i.title, ''), el('p', i.body, 'rv-text'));
+      const actions = el('p', undefined, 'p-actions');
+      if (i.status !== 'approved') actions.append(button('Approve', { action: 'approve', ideaId: i.id }, 'btn-orange'));
+      actions.append(button('Dismiss', { action: 'dismiss', ideaId: i.id }));
+      li.append(actions);
+      list.append(li);
+    });
+    ideas.append(list);
+
+    const notes = $('[data-notes]');
+    notes.replaceChildren();
+    ['good', 'bad'].forEach((kind) => {
+      const mine = body.notes.filter((n) => n.sentiment === kind);
+      if (!mine.length) return;
+      const ul = el('ul', undefined, 'rv-list');
+      mine.forEach((n) => ul.append(el('li', `${n.trade}: ${n.text}`, 'rv-item')));
+      notes.append(el('h2', kind === 'good' ? 'What’s good' : 'What’s not', 'serif'), ul);
+    });
   }
 
   form.addEventListener('submit', (e) => {

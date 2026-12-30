@@ -44,7 +44,10 @@ export default function PrivacyPage() {
           Group chat messages may also be read by an automated AI watcher that flags cursing and
           rude or bad talk. For that, the message and the ones just before it are sent to our AI
           provider, Anthropic, without your name. The watcher writes a short note on what
-          happened for our team. It never locks anyone out by itself.
+          happened for our team. It never locks anyone out by itself. It also saves short notes on what
+          workers find good or bad about the work and the site, written without names, contact details
+          or quoted messages. Another AI step turns those notes into draft ideas for our questions and
+          answers, surveys, site and blog. A person approves them before anything changes.
         </p>
         <p className="mt-4 text-ink-soft">
           We don&apos;t sell personal information to third parties. Information may be shared

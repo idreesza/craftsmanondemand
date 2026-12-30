@@ -6,6 +6,7 @@ import { publicName } from "@/lib/reviews/rules";
 import { allow, bad, previewOnly, readJson, visitor } from "@/lib/reviews/server";
 import { ownerKey } from "@/lib/groups/server";
 import { REPORT_REASONS, room } from "@/lib/groups/rooms";
+import { draftIdeas } from "@/lib/groups/ideas";
 
 const digest = (value: string) => createHash("sha256").update(value).digest();
 
@@ -28,6 +29,11 @@ export async function POST(req: NextRequest) {
     if (action === "fine") await prisma.groupMessage.updateMany({ where: { id }, data: { attentionAt: null } });
     if (action === "lock" && workerId) await prisma.groupBan.upsert({ where: { workerId }, create: { workerId }, update: {} });
     if (action === "unlock" && workerId) await prisma.groupBan.deleteMany({ where: { workerId } });
+    // Approving only files the idea. Nothing is published or changed on the site from here.
+    const ideaId = String(body?.ideaId ?? "").slice(0, 60);
+    if (action === "approve") await prisma.groupIdea.updateMany({ where: { id: ideaId }, data: { status: "approved" } });
+    if (action === "dismiss") await prisma.groupIdea.updateMany({ where: { id: ideaId }, data: { status: "dismissed" } });
+    const drafted = action === "draft" ? await draftIdeas() : null;
 
     const waiting = await prisma.groupMessage.findMany({ where: { attentionAt: { not: null } }, orderBy: { createdAt: "desc" }, take: 50 });
     const reports = await prisma.groupReport.findMany({ where: { messageId: { in: waiting.map((m) => m.id) } } });
@@ -40,8 +46,16 @@ export async function POST(req: NextRequest) {
       locked: locked.includes(wid),
     });
 
+    const ideas = await prisma.groupIdea.findMany({ where: { status: { not: "dismissed" } }, orderBy: { createdAt: "desc" }, take: 60 });
+    const notes = await prisma.groupNote.findMany({ orderBy: { createdAt: "desc" }, take: 30 });
+    const notesWaiting = await prisma.groupNote.count({ where: { draftedAt: null } });
+
     return NextResponse.json({
       watcher: Boolean(process.env.ANTHROPIC_API_KEY),
+      drafted,
+      notesWaiting,
+      notes: notes.map((n) => ({ sentiment: n.sentiment, trade: n.trade, text: n.text })),
+      ideas: ideas.map((i) => ({ id: i.id, kind: i.kind, title: i.title, body: i.body, noteCount: i.noteCount, status: i.status })),
       locked: locked.map(person),
       items: waiting.map((m) => {
         const mine = reports.filter((r) => r.messageId === m.id);

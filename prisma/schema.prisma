@@ -271,3 +271,28 @@ model GroupBan {
   workerId  String   @id
   createdAt DateTime @default(now())
 }
+
+// What the watcher noted as good or bad in the chats. No worker, message or quote is kept with it.
+model GroupNote {
+  id        String    @id @default(cuid())
+  sentiment String // "good" or "bad"
+  trade     String // a trade group name, never an area or a person
+  text      String
+  draftedAt DateTime? // set once it has gone into a round of ideas
+  createdAt DateTime  @default(now())
+
+  @@index([draftedAt])
+}
+
+// A draft idea made from the notes, for the owner to approve. Approving changes nothing on the site.
+model GroupIdea {
+  id        String   @id @default(cuid())
+  kind      String // "faq", "survey", "experience" or "blog"
+  title     String
+  body      String
+  noteCount Int
+  status    String   @default("new") // "new", "approved" or "dismissed"
+  createdAt DateTime @default(now())
+
+  @@index([status])
+}

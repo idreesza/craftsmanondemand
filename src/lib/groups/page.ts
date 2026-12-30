@@ -69,6 +69,12 @@ export function examplePage(): Response {
     <p><b>Why:</b> A disagreement about how many people the job needs.</p>
     <p><b>People involved:</b> Example C. (wrote it), Example B.</p>
   </div>
+  <div class="card-form gc-sample">
+    <h2 class="serif">Example of an idea from the chats</h2>
+    <p class="help">Written by hand for this example. The owner approves or dismisses each one, and nothing is published by itself.</p>
+    <p><b>FAQ entry:</b> How many movers does a piano job need?</p>
+    <p>From notes that workers often ask about crew size for heavy items. [Answer to be filled in.]</p>
+  </div>
   ${rules(true)}
 </section>${script}`,
   );
@@ -90,6 +96,8 @@ export function ownerPage(ready: boolean): Response {
   <p class="help" data-watcher></p>
   <ul class="rv-list" data-list></ul>
   <div data-locked></div>
+  <div data-ideas></div>
+  <div data-notes></div>
   <p class="rv-out" data-out aria-live="polite"></p>`
       : '<p>Not set up yet. Add an owner password, GROUP_OWNER_KEY (16 characters or more), in the site’s settings in Vercel.</p>'
   }
