@@ -502,3 +502,9 @@ body{background:var(--bg)}
 .gc-report legend{font-weight:700;padding:0}
 .gc-report label{display:flex;gap:8px;align-items:center;min-height:36px;flex-basis:100%}
 .gc-sample{margin-top:16px}.gc-sample p{margin:6px 0}
+.gc-emoji-open{min-width:48px;min-height:48px;border:1.5px solid #d8dfd9;border-radius:10px;background:#fff;font-size:22px;cursor:pointer}
+.gc-emoji{background:#fff;border:1px solid #eadfce;border-radius:18px;padding:8px 10px;margin-bottom:10px;display:grid;gap:8px}
+.gc-emoji[hidden]{display:none}
+.gc-emoji-row{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+.gc-emoji-row .help{flex-basis:100%}
+.gc-emoji-row button{min-width:44px;min-height:44px;border:0;border-radius:10px;background:var(--green-l);font-size:22px;cursor:pointer}

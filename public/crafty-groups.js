@@ -69,6 +69,85 @@
     return li;
   }
 
+  // Standard emoji only, all family friendly: a funny set, and one for each trade group.
+  const FUNNY = '😂 🤣 😅 😎 🤦 🙃 🫠 😮‍💨 🤯 🐌 🦸 🙌 👀 🎉 🔨🤕 ☕😴 📏📏✂️ 💸😅';
+  const TRADE_EMOJI = {
+    handyman: '🧰 🔨 🪛 🔩 📏 🪜',
+    carpenters: '🪚 🔨 📏 🪵 🪑 🚪',
+    painters: '🎨 🖌️ 🪣 🪜 🌈 🏠',
+    flooring: '🧱 📐 📏 🪵 🧽 👟',
+    builders: '🏗️ 🏠 📐 🧱 👷 🔨',
+    concrete: '🧱 🪨 🚧 👷 🛣️ 📏',
+    roofing: '🏠 🪜 🌧️ ☀️ 🔨 🍂',
+    'windows-doors': '🚪 🪟 🔑 📏 🪛 ✨',
+    'fence-deck': '🪵 🔨 🏡 📏 🪚 🌳',
+    'garage-door': '🚗 🏠 🔧 ⚙️ 🔩 🪜',
+    appliance: '🧺 🧊 🔌 ⚙️ 🔧 🌡️',
+    welders: '🔥 🥽 ⚙️ 🔩 🛠️ 🧯',
+    plumbers: '🚰 🔧 🪠 🚿 🚽 💧',
+    electricians: '⚡ 💡 🔌 🔋 ☀️ 🧯',
+    hvac: '❄️ 🔥 🌡️ 💨 🥵 🥶',
+    locksmiths: '🔑 🔐 🔒 🗝️ 🚗 🚪',
+    security: '🚨 📹 🔔 🧯 🛡️ 👀',
+    pest: '🐜 🪳 🐀 🐝 🦝 🕷️',
+    yard: '🌱 🌳 ✂️ 🍂 🌻 🚜',
+    pools: '🏊 💧 🌞 🧪 🛟 🐸',
+    cleaners: '🧽 🧹 🪣 🧼 ✨ 🧴',
+    movers: '📦 🚚 🛋️ 🎹 🪜 💪',
+    hauling: '🚛 🛻 🗑️ ♻️ 📦 🧹',
+    drivers: '🚚 🛻 🛣️ ⛽ 🗺️ 📍',
+    mechanics: '🔧 🚗 🛞 🏍️ ⚙️ 🛥️',
+    detailing: '🚘 ✨ 🧽 🪟 💎 🎨',
+    devices: '📱 💻 🔋 🔌 🖨️ 🛠️',
+    networking: '📡 📺 📶 🔌 💻 🪜',
+    signs: '🪧 🖨️ 🎨 📐 🔤 ✂️',
+    makers: '🧵 🪡 🎨 🏺 💍 ✂️',
+    events: '🎉 🎈 📸 🎧 🎂 🎤',
+    beauty: '✂️ 💇 💅 💄 🪞 🧖',
+    lessons: '📚 ✏️ 🎸 🏋️ 🧘 🧠',
+    pets: '🐶 🐱 🐾 🦴 🐠 🐴',
+    other: '🛠️ ⭐ 🤝 📋 💼 🗂️',
+  };
+
+  // A button beside the message box that opens the emoji for the chat you're in.
+  const input = send.elements.text;
+  const panel = el('div', undefined, 'gc-emoji');
+  panel.hidden = true;
+  const opener = el('button', '😀', 'gc-emoji-open');
+  opener.type = 'button';
+  opener.setAttribute('aria-label', 'Add an emoji');
+  opener.setAttribute('aria-expanded', 'false');
+  function closeEmoji() {
+    panel.hidden = true;
+    opener.setAttribute('aria-expanded', 'false');
+  }
+  function insert(emoji) {
+    if (input.value.length + emoji.length > input.maxLength) return;
+    input.setRangeText(emoji, input.selectionStart, input.selectionEnd, 'end');
+  }
+  // `group` is the start of the chat's name, such as "movers" in "movers.19100".
+  function setEmoji(group, label) {
+    panel.replaceChildren();
+    [[label, TRADE_EMOJI[group] || TRADE_EMOJI.other], ['Funny', FUNNY]].forEach(([head, set]) => {
+      const row = el('div', undefined, 'gc-emoji-row');
+      row.append(el('span', head, 'help'));
+      set.split(' ').forEach((emoji) => {
+        const b = el('button', emoji);
+        b.type = 'button';
+        b.addEventListener('click', () => insert(emoji));
+        row.append(b);
+      });
+      panel.append(row);
+    });
+  }
+  opener.addEventListener('click', () => {
+    panel.hidden = !panel.hidden;
+    opener.setAttribute('aria-expanded', String(!panel.hidden));
+  });
+  send.insertBefore(opener, send.querySelector('button[type=submit]'));
+  send.after(panel);
+  send.addEventListener('submit', closeEmoji);
+
   if (box.dataset.demo) return demo();
 
   const token = read('crafty_worker', '');
@@ -154,7 +233,10 @@
     list.replaceChildren();
     note.textContent = '';
     say('');
+    closeEmoji();
+    input.value = '';
     if (!current) return showList().catch(() => say(FAILED, true));
+    setEmoji(current.split('.')[0], 'Your trade');
     $('[data-list]').replaceChildren();
     $('[data-intro]').hidden = true;
     $('[data-room]').hidden = false;
@@ -228,6 +310,8 @@
         const body = await r.json();
         if (!r.ok) return say(body.error || FAILED, true);
         $('[data-title]').textContent = body.name;
+        setEmoji(q.get('group'), body.name.split(', ')[0]);
+        closeEmoji();
         start();
         // The sample piano talk only fits movers.
         if (q.get('group') !== 'movers') { list.replaceChildren(); add({ from: 'Example A.', text: 'Example message: any tips for a first week in this area?' }); add({ from: 'Example C.', text: 'Example of a rude message someone would report.' }); }
@@ -235,6 +319,7 @@
         say(FAILED, true);
       }
     });
+    setEmoji('movers', 'Movers');
     start();
   }
 })();
