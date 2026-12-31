@@ -14,7 +14,12 @@ export async function GET(req: NextRequest) {
   const invalid = () => message("This link didn’t work", "It may be old or copied only in part.", 404);
   if (!id || !key || !checkLink(key, "remove", token)) return invalid();
   try {
-    const review = await prisma.workerReview.findUnique({ where: { id } });
+    const review = await prisma.workerReview.findUnique({
+      where: { id },
+      include: {
+        conversation: { select: { customerDoneAt: true, workerDoneAt: true, messages: { select: { fromWorker: true } } } },
+      },
+    });
     if (!review) return invalid();
     if (review.hiddenAt) return message("Already removed", "This review no longer shows on the site.");
     return shell(

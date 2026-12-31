@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { checkLink, linkId, progress, publicName, signLink } from "@/lib/reviews/rules";
+import { checkLink, linkId, publicName, signLink, weigh, WEIGHT } from "@/lib/reviews/rules";
 import { bad, readJson, secret } from "@/lib/reviews/server";
 
 /** A worker's list of chats, opened with their private link. */
@@ -13,7 +13,7 @@ export async function POST(req: NextRequest) {
     const worker = await prisma.worker.findUnique({ where: { id: workerId }, select: { email: true } });
     if (!worker || !checkLink(key, "worker", token, worker.email)) return bad("This link didn't work.", 404);
     const chats = await prisma.conversation.findMany({
-      where: { workerId },
+      where: { workerId, messages: { some: {} } }, // not the no-chat reviews
       orderBy: { updatedAt: "desc" },
       take: 50,
       include: { messages: { orderBy: { createdAt: "asc" } }, customerRating: true },
@@ -26,7 +26,8 @@ export async function POST(req: NextRequest) {
           other: publicName(c.customerName),
           last: last ? last.text.slice(0, 80) : "",
           unread: c.messages.some((m) => !m.fromWorker && (!c.workerSeenAt || m.createdAt > c.workerSeenAt)),
-          rateDue: progress(c.messages).open && !c.customerRating,
+          rateDue: weigh(c) >= WEIGHT.chat && !c.customerRating,
+          confirmDue: Boolean(c.customerDoneAt && !c.workerDoneAt),
           href: `/chat#${signLink(key, "chat-worker", c.id, 30, worker.email)}`,
         };
       }),

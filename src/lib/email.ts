@@ -69,13 +69,13 @@ const firstName = (fullName: string) => fullName.trim().split(/\s+/)[0] || fullN
 export async function sendWorkerWelcome(to: string, fullName: string, verifyUrl: string | null, pageUrl?: string, chatsUrl?: string) {
   const first = firstName(fullName);
   const pageHtml = pageUrl
-    ? `<p>Your page, where customers can message you: <a href="${escapeHtml(pageUrl)}">${escapeHtml(pageUrl)}</a><br>After you've chatted on Crafty, you can review each other.</p>`
+    ? `<p>Your page, where customers can message you: <a href="${escapeHtml(pageUrl)}">${escapeHtml(pageUrl)}</a><br>You can review each other; a review counts most once you both mark the job done.</p>`
     : "";
   const chatsHtml = chatsUrl
     ? `<p><a href="${escapeHtml(chatsUrl)}">Your messages</a> (a private link, just for you: keep this email)</p>`
     : "";
   const pageText =
-    (pageUrl ? `Your page, where customers can message you (after you've chatted, you can review each other):\n${pageUrl}\n\n` : "") +
+    (pageUrl ? `Your page, where customers can message you (you can review each other; a review counts most once you both mark the job done):\n${pageUrl}\n\n` : "") +
     (chatsUrl ? `Your messages (a private link, just for you: keep this email):\n${chatsUrl}\n\n` : "");
   const verifyHtml = verifyUrl
     ? `<p>Verifying your email is optional. When Crafty lists workers, those with a verified email will rank higher.</p>

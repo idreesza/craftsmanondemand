@@ -164,6 +164,8 @@ model Conversation {
   customerSeenAt DateTime?
   workerSeenAt   DateTime?
   endedAt        DateTime? // either side can end the chat; no more messages after that
+  customerDoneAt DateTime? // this side said the job got done
+  workerDoneAt   DateTime?
   createdAt      DateTime        @default(now())
   updatedAt      DateTime        @updatedAt
   messages       ChatMessage[]

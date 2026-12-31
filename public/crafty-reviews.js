@@ -77,17 +77,26 @@
     const p = state.progress;
     const mine = state.side === 'worker' ? p.worker : p.customer;
     const theirs = state.side === 'worker' ? p.customer : p.worker;
-    chat.querySelector('[data-progress]').textContent = p.open
-      ? 'Ratings are open.'
-      : `Ratings open after ${p.need} messages each. You: ${Math.min(mine, p.need)} of ${p.need}. ${state.other}: ${Math.min(theirs, p.need)} of ${p.need}.`;
+    const n = (count) => `${Math.min(count, p.need)} of ${p.need}`;
+    chat.querySelector('[data-progress]').textContent =
+      state.weight === 100 ? 'A rating from this chat counts 100%: you both marked the job done.'
+      : state.weight === 50 ? 'A rating from this chat counts 50%. It counts 100% once you both mark the job done.'
+      : `A rating from this chat counts 10% now. 50% after ${p.need} messages each (you: ${n(mine)}, ${state.other}: ${n(theirs)}). 100% once you both mark the job done.`;
+    // Both sides have to have written before a job can be called done.
+    const job = chat.querySelector('[data-job]');
+    job.hidden = !(mine && theirs) || state.weight === 100;
+    job.querySelector('[data-done]').hidden = state.done.mine;
+    job.querySelector('[data-job-note]').textContent = state.done.mine
+      ? `You marked the job done. Waiting for ${state.other} to agree.`
+      : state.done.theirs ? `${state.other} says the job is done. Press the button if you agree.` : '';
     chat.querySelectorAll('[data-rate]').forEach((box) => {
-      const show = p.open && box.dataset.rate === state.side && !(state.side === 'customer' && state.rated);
+      const show = box.dataset.rate === state.side && !(state.side === 'customer' && state.rated);
       box.hidden = !show;
       if (show) box.querySelector('[data-rate-title]').textContent = `How was ${state.other}?`;
     });
     const rated = chat.querySelector('[data-rated]');
     rated.hidden = !state.rated;
-    if (state.rated) rated.textContent = `You rated ${state.other} ${state.rated.rating} out of 5.`;
+    if (state.rated) rated.textContent = `You rated ${state.other} ${state.rated.rating} out of 5. It counts ${state.weight}%.`;
     const send = chat.querySelector('[data-send]');
     send.hidden = state.ended;
     const end = chat.querySelector('[data-end]');
@@ -144,6 +153,17 @@
       if (ok) load(); else out.textContent = body.error || FAILED;
     });
 
+    chat.querySelector('[data-done]').addEventListener('click', async () => {
+      if (!confirm('Mark this job as done? This can\u2019t be undone.')) return;
+      try {
+        const { ok, body } = await post('/api/chats/done', { t: token });
+        out.textContent = ok ? '' : body.error || FAILED;
+        if (ok) { await load(); window.craftyNotify?.check(); }
+      } catch {
+        out.textContent = FAILED;
+      }
+    });
+
     // A published review hides its form on the next check.
     load().then((good) => {
       window.craftyNotify?.check();
@@ -154,23 +174,27 @@
   // The example: both sides typed by the visitor, held in the page only.
   function demo(chat) {
     const messages = [];
+    const done = { customer: false, worker: false };
     const send = chat.querySelector('[data-send]');
     const side = () => chat.querySelector('input[name=as]:checked').value;
     function draw() {
       const me = side();
+      const them = me === 'worker' ? 'customer' : 'worker';
       const worker = messages.filter((m) => m.fromWorker).length;
       const customer = messages.length - worker;
-      const open = customer >= 3 && worker >= 3;
+      const weight = done.customer && done.worker ? 100 : customer >= 4 && worker >= 4 ? 50 : 10;
       const other = me === 'worker' ? 'Alex' : 'Example W.';
       chat.querySelector('[data-messages]').replaceChildren();
       render(chat, {
-        side: me, other, ended: false, rated: null,
+        side: me, other, ended: false, rated: null, weight,
+        done: { mine: done[me], theirs: done[them] },
         messages: messages.map((m, i) => ({ id: i, text: m.text, mine: m.fromWorker === (me === 'worker') })),
-        progress: { customer, worker, need: 3, open },
+        progress: { customer, worker, need: 4 },
       });
-      window.craftyNotify?.show(open ? [{ text: `You can now rate ${other}`, href: '#rate-' + me }] : []);
+      window.craftyNotify?.show(done[them] && !done[me] ? [{ text: `${other} says the job is done. Do you agree?`, href: '#job' }] : []);
     }
-    chat.querySelectorAll('[data-rate]').forEach((box) => { box.id = 'rate-' + box.dataset.rate; });
+    chat.querySelector('[data-job]').id = 'job';
+    chat.querySelector('[data-done]').addEventListener('click', () => { done[side()] = true; draw(); });
     chat.querySelectorAll('input[name=as]').forEach((r) => r.addEventListener('change', draw));
     send.addEventListener('submit', (e) => {
       e.preventDefault();
@@ -203,6 +227,7 @@
         const head = el('p', undefined, 'rv-head');
         head.append(a);
         if (c.unread) head.append(el('span', 'New message', 'chip chip-o'));
+        if (c.confirmDue) head.append(el('span', 'Job done? Confirm', 'chip chip-o'));
         if (c.rateDue) head.append(el('span', 'Rate them', 'chip'));
         li.append(head, el('p', c.last, 'rv-text'));
         inbox.querySelector('[data-list]').append(li);

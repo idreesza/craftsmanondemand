@@ -1,13 +1,21 @@
 // Review and chat rules with no dependencies beyond Node, so they can be tested on their own.
 import { createHmac, timingSafeEqual } from "node:crypto";
 
-/** Reviews open for both sides once each has sent this many messages. */
-export const MESSAGES_NEEDED = 3;
+// How much a rating counts, as a percentage. It is worked out from the chat each
+// time it is shown, so an early rating counts for more as the chat goes on.
+/** "Chatted over 3 times": this many messages from each side. */
+export const MESSAGES_FOR_HALF = 4;
+export const WEIGHT = { little: 10, chat: 50, job: 100 } as const;
 
 export function progress(messages: { fromWorker: boolean }[]) {
   const worker = messages.filter((m) => m.fromWorker).length;
-  const customer = messages.length - worker;
-  return { customer, worker, need: MESSAGES_NEEDED, open: customer >= MESSAGES_NEEDED && worker >= MESSAGES_NEEDED };
+  return { customer: messages.length - worker, worker, need: MESSAGES_FOR_HALF };
+}
+
+export function weigh(chat: { messages: { fromWorker: boolean }[]; customerDoneAt: Date | null; workerDoneAt: Date | null }): number {
+  const { customer, worker } = progress(chat.messages);
+  if (chat.customerDoneAt && chat.workerDoneAt && customer && worker) return WEIGHT.job;
+  return customer >= MESSAGES_FOR_HALF && worker >= MESSAGES_FOR_HALF ? WEIGHT.chat : WEIGHT.little;
 }
 
 /** "Maria Gonzalez" shows as "Maria G." */
@@ -29,9 +37,11 @@ export function hasContactOrLink(text: string): boolean {
   );
 }
 
-export function average(ratings: number[]): number {
-  if (ratings.length === 0) return 0;
-  return Math.round((ratings.reduce((a, b) => a + b, 0) / ratings.length) * 10) / 10;
+/** The score, with each rating counting by its weight. One decimal. */
+export function average(list: { rating: number; weight: number }[]): number {
+  const total = list.reduce((a, r) => a + r.weight, 0);
+  if (!total) return 0;
+  return Math.round((list.reduce((a, r) => a + r.rating * r.weight, 0) / total) * 10) / 10;
 }
 
 // Signed links: nothing is stored for the link itself. "chat-customer" and

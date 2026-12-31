@@ -42,6 +42,9 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
           select: {
             id: true, customerName: true, rating: true, comment: true, createdAt: true,
             onTime: true, protectiveGear: true, rightTools: true, organized: true,
+            conversation: {
+              select: { customerDoneAt: true, workerDoneAt: true, messages: { select: { fromWorker: true }, take: 500 } },
+            },
           },
         },
       },

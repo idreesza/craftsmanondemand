@@ -1,5 +1,5 @@
 // Worker profile and review pages, as plain HTML in the Crafty design (public/crafty.css).
-import { publicName, average, MESSAGES_NEEDED } from "./rules";
+import { publicName, average, weigh, WEIGHT } from "./rules";
 
 export const esc = (s: string) =>
   s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
@@ -100,14 +100,19 @@ export type ShownReview = {
   protectiveGear: boolean | null;
   rightTools: boolean | null;
   organized: boolean | null;
+  conversation: Parameters<typeof weigh>[0];
 };
+
+const HOW: Record<number, string> = { [WEIGHT.job]: "Job confirmed by both", [WEIGHT.chat]: "After a chat", [WEIGHT.little]: "Little or no chat" };
 
 export const reviewItem = (r: ShownReview, reportable = true) => {
   const chips = QUESTIONS.map(([field, , yes, no]) =>
     r[field] === null ? "" : `<span class="chip${r[field] ? "" : " chip-off"}">${r[field] ? yes : no}</span>`,
   ).join("");
+  const weight = weigh(r.conversation);
+  const how = `<p class="help">${HOW[weight]} · counts ${weight}%</p>`;
   const when = r.createdAt.toLocaleDateString("en-US", { month: "long", year: "numeric", timeZone: "America/Chicago" });
-  return `<li class="rv-item"><p class="rv-head">${stars(r.rating)} <b>${esc(publicName(r.customerName))}</b> <span class="help">${esc(when)}</span></p><p class="rv-text">${esc(r.comment)}</p>${
+  return `<li class="rv-item"><p class="rv-head">${stars(r.rating)} <b>${esc(publicName(r.customerName))}</b> <span class="help">${esc(when)}</span></p><p class="rv-text">${esc(r.comment)}</p>${how}${
     chips ? `<div class="chips">${chips}</div>` : ""
   }${reportable ? `<button type="button" class="linkbtn rv-report" data-report="${esc(r.id)}">Report this review</button>` : ""}</li>`;
 };
@@ -127,9 +132,14 @@ export function profilePage(p: Profile): Response {
   const name = publicName(p.name);
   const initials = name.split(" ").map((w) => Array.from(w)[0]).join("").slice(0, 2).toUpperCase();
   const count = p.reviews.length;
-  const avg = average(p.reviews.map((r) => r.rating));
-  const summary = count
-    ? `<p class="rv-summary">${stars(avg)} <b>${avg} out of 5</b> from ${count} ${count === 1 ? "review" : "reviews"}</p>`
+  const avg = average(p.reviews.map((r) => ({ rating: r.rating, weight: weigh(r.conversation) })));
+  const confirmed = p.reviews.filter((r) => weigh(r.conversation) === WEIGHT.job).length;
+  // Reviews with little or no chat can't set the score on their own.
+  const scored = p.reviews.some((r) => weigh(r.conversation) > WEIGHT.little);
+  const summary = count && !scored
+    ? `<p class="new">No score yet: ${count} ${count === 1 ? "review" : "reviews"} with little or no chat</p>`
+    : count
+    ? `<p class="rv-summary">${stars(avg)} <b>${avg} out of 5</b> from ${count} ${count === 1 ? "review" : "reviews"}</p><p class="help">${confirmed} from a confirmed job. Those count in full, reviews after a chat half, and others a tenth.</p>`
     : `<p class="new">New: no reviews yet</p>`;
   const photos = p.photos.length
     ? `<div class="p-photos rv-photos">${p.photos
@@ -140,7 +150,7 @@ export function profilePage(p: Profile): Response {
 
   return shell(
     `${name}, ${p.trades[0] ?? "skilled worker"}`,
-    `${p.example ? `<section class="wrap page-head"><p class="note">Example profile. Nothing you type here is sent. <a href="/chat/example">Try the example chat</a> to see how reviews open.</p></section>` : ""}
+    `${p.example ? `<section class="wrap page-head"><p class="note">Example profile. Nothing you type here is sent. <a href="/chat/example">Try the example chat</a> to see how much a review counts.</p></section>` : ""}
 <section class="wrap profile">
   ${photos}
   <div class="p-main">
@@ -154,12 +164,12 @@ export function profilePage(p: Profile): Response {
 </section>
 <section class="wrap narrow rv-block" aria-labelledby="rv-h">
   <h2 id="rv-h" class="serif">Reviews</h2>
-  ${count ? `<ul class="rv-list">${p.reviews.map((r) => reviewItem(r, !p.example)).join("")}</ul>` : `<p>No reviews yet. Reviews open after a chat on Crafty.</p>`}
+  ${count ? `<ul class="rv-list">${p.reviews.map((r) => reviewItem(r, !p.example)).join("")}</ul>` : `<p>No reviews yet.</p>`}
   <p class="rv-out" data-report-out aria-live="polite"></p>
 </section>
 <section class="wrap narrow rv-own" id="review" aria-labelledby="wr-h">
   <h2 id="wr-h" class="serif">Message ${esc(name)}</h2>
-  <p class="help">Chat here on Crafty. You can review each other once you’ve each sent ${MESSAGES_NEEDED} messages. No account or email needed.</p>
+  <p class="help">Chat here on Crafty, then review each other. No account or email needed.</p>
   <form class="form card-form" data-api="/api/chats" data-store="chat"${ex}>
     <input type="hidden" name="workerId" value="${esc(p.id)}">
     <label>Your first name<input name="name" autocomplete="given-name" minlength="2" maxlength="80" required></label>
@@ -167,6 +177,20 @@ export function profilePage(p: Profile): Response {
     <p class="help">Your chat is saved in this browser. Please leave out links and phone numbers.</p>
     <p class="rv-trap" aria-hidden="true"><label>Website<input name="website" tabindex="-1" autocomplete="off"></label></p>
     <button class="btn btn-orange" type="submit">Send message</button>
+    <p class="rv-out" data-out aria-live="polite"></p>
+  </form>
+</section>
+<section class="wrap narrow rv-own" aria-labelledby="wi-h">
+  <h2 id="wi-h" class="serif">Review ${esc(name)} without chatting</h2>
+  <p class="help">It counts ${WEIGHT.little}% toward the score. A review after a chat, or a confirmed job, counts for more.</p>
+  <form class="form card-form" data-api="/api/reviews"${ex}>
+    <input type="hidden" name="workerId" value="${esc(p.id)}">
+    <label>Your first name<input name="name" autocomplete="given-name" minlength="2" maxlength="80" required></label>
+    ${starPicker("Your rating")}
+    <label>Your comment<textarea name="comment" rows="4" minlength="10" maxlength="1000" required placeholder="What did they do, and how did it go?"></textarea></label>
+    ${quickForm()}
+    <p class="rv-trap" aria-hidden="true"><label>Website<input name="website" tabindex="-1" autocomplete="off"></label></p>
+    <button class="btn btn-orange" type="submit">Publish review</button>
     <p class="rv-out" data-out aria-live="polite"></p>
   </form>
 </section>`,
@@ -177,7 +201,7 @@ export function profilePage(p: Profile): Response {
 export function chatPage(demo = false): Response {
   return shell(
     demo ? "Example chat" : "Your chat",
-    `${demo ? '<section class="wrap narrow page-head"><p class="note">Example chat. It stays in this browser tab: nothing is sent or saved. Send 3 messages as each side to see what opens.</p></section>' : ""}
+    `${demo ? '<section class="wrap narrow page-head"><p class="note">Example chat. It stays in this browser tab: nothing is sent or saved. Send messages as each side and mark the job done to see how much a rating counts.</p></section>' : ""}
 <section class="wrap narrow rv-own" data-chat${demo ? ' data-demo="1"' : ""}>
   <h1 class="serif" data-title>Your chat</h1>
   <p class="rv-progress" data-progress aria-live="polite"></p>
@@ -189,6 +213,10 @@ export function chatPage(demo = false): Response {
     <button class="btn btn-orange" type="submit">Send</button>
   </form>
   <p class="rv-out" data-chat-out aria-live="polite"></p>
+  <div class="rv-job" data-job hidden>
+    <p class="help" data-job-note></p>
+    <button type="button" class="btn btn-ghost btn-sm" data-done>The job is done</button>
+  </div>
   <div data-rate="customer" hidden>
     <h2 class="serif" data-rate-title>Write a review</h2>
     <form class="form card-form" data-api="/api/reviews"${demo ? ' data-example="1"' : ""}>
@@ -224,7 +252,7 @@ export function inboxPage(): Response {
     "Your chats",
     `<section class="wrap narrow rv-own" data-inbox>
   <h1 class="serif">Your chats</h1>
-  <p class="help">Chats with customers show here. You can rate a customer once you’ve each sent ${MESSAGES_NEEDED} messages.</p>
+  <p class="help">Chats with customers show here. Your rating of a customer counts in full once you’ve both marked the job done.</p>
   <p><a class="btn btn-ghost btn-sm" href="/groups">Your group chats</a></p>
   <ul class="rv-list" data-list></ul>
   <p class="rv-out" data-inbox-out aria-live="polite">One moment…</p>

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { openChat } from "@/lib/reviews/chat";
-import { checkLink, linkId, progress, publicName } from "@/lib/reviews/rules";
+import { checkLink, linkId, publicName, weigh, WEIGHT } from "@/lib/reviews/rules";
 import { bad, readJson, secret } from "@/lib/reviews/server";
 
 type Notice = { text: string; href: string };
@@ -10,14 +10,18 @@ type Chat = {
   customerName: string;
   customerSeenAt: Date | null;
   workerSeenAt: Date | null;
+  customerDoneAt: Date | null;
+  workerDoneAt: Date | null;
   messages: { fromWorker: boolean; createdAt: Date }[];
   review: unknown;
   customerRating: unknown;
 };
 
-/** The one notice a chat calls for: rate the other side, else a new message. */
+/** The one notice a chat calls for: confirm the job, rate the other side, else a new message. */
 function noticeFor(chat: Chat, worker: boolean, other: string, href: string): Notice | null {
-  if (progress(chat.messages).open && !(worker ? chat.customerRating : chat.review)) {
+  const [mine, theirs] = worker ? [chat.workerDoneAt, chat.customerDoneAt] : [chat.customerDoneAt, chat.workerDoneAt];
+  if (theirs && !mine) return { text: `${other} says the job is done. Do you agree?`, href };
+  if (weigh(chat) >= WEIGHT.chat && !(worker ? chat.customerRating : chat.review)) {
     return { text: `You can now rate ${other}`, href };
   }
   const seen = worker ? chat.workerSeenAt : chat.customerSeenAt;
@@ -48,7 +52,7 @@ export async function POST(req: NextRequest) {
       const worker = await prisma.worker.findUnique({ where: { id: workerId }, select: { email: true } });
       if (worker && checkLink(key, "worker", inbox, worker.email)) {
         const mine = await prisma.conversation.findMany({
-          where: { workerId },
+          where: { workerId, messages: { some: {} } },
           orderBy: { updatedAt: "desc" },
           take: 30,
           include: { messages: true, review: true, customerRating: true },

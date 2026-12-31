@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { openChat } from "@/lib/reviews/chat";
-import { progress, publicName } from "@/lib/reviews/rules";
+import { progress, publicName, weigh } from "@/lib/reviews/rules";
 import { bad, readJson } from "@/lib/reviews/server";
 
 /** What the chat page shows. Asking also marks the chat as read by this side. */
@@ -26,6 +26,11 @@ export async function POST(req: NextRequest) {
       workerId: chat.worker.id,
       messages: chat.messages.map((m) => ({ id: m.id, mine: m.fromWorker === mine, text: m.text, at: m.createdAt })),
       progress: progress(chat.messages),
+      weight: weigh(chat),
+      done: {
+        mine: Boolean(mine ? chat.workerDoneAt : chat.customerDoneAt),
+        theirs: Boolean(mine ? chat.customerDoneAt : chat.workerDoneAt),
+      },
       ended: Boolean(chat.endedAt),
       // A worker sees their own private rating; a customer never learns of it.
       rated: mine ? chat.customerRating : chat.review,

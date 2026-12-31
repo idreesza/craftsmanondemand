@@ -30,10 +30,12 @@ export default function PrivacyPage() {
         <p className="mt-4 text-ink-soft">
           Workers have a page showing their first name and last initial, trades, work photos and
           reviews. You can message a worker there without an account: we keep your name and the
-          messages, and your browser keeps a private key to the chat. After you have both sent a few
-          messages, you can review each other. A customer&apos;s review shows on the worker&apos;s
-          page with their first name and last initial. A worker&apos;s rating of a customer never
-          shows on the site, and is visible to that worker and our team.
+          messages, and your browser keeps a private key to the chat. You and the worker can review
+          each other from a chat, and anyone can review a worker on their page without one. A rating
+          counts more after a longer chat, and in full once both sides mark the job done. A
+          review shows on the worker&apos;s page with the reviewer&apos;s first name and last
+          initial. A worker&apos;s rating of a customer never shows on the site, and is visible to
+          that worker and our team.
         </p>
         <p className="mt-4 text-ink-soft">
           Signed-up workers can use group chats for their trade and area. Your first name, last
